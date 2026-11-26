@@ -939,12 +939,10 @@ create_memstick_image() {
 
 	create_distribution_tarball
 
-	FSLABEL=$(echo ${PRODUCT_NAME} | tr '[:lower:]' '[:upper:]')
-
-	sh ${FREEBSD_SRC_DIR}/release/${TARGET}/mkisoimages.sh -b \
-		${FSLABEL} \
-		${_image_path} \
-		${INSTALLER_CHROOT_DIR}
+	# Use native USB partitions and boot files for both BIOS and UEFI.
+	sh "${FREEBSD_SRC_DIR}/release/${TARGET}/make-memstick.sh" \
+		"${INSTALLER_CHROOT_DIR}" \
+		"${_image_path}"
 
 	if [ ! -f "${_image_path}" ]; then
 		echo "ERROR! memstick image was not built"
