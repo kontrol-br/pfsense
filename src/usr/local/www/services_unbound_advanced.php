@@ -91,6 +91,9 @@ if ($_POST) {
 		unset($input_errors);
 		$pconfig = $_POST;
 
+		if (isset($_POST['sock_queue_timeout']) && (!is_numericint($_POST['sock_queue_timeout']) || ($_POST['sock_queue_timeout'] < 0))) {
+			$input_errors[] = gettext("'Drop Old UDP Queries' timeout value must be a positive integer.");
+		}
 		if (isset($_POST['msgcachesize']) && !in_array($_POST['msgcachesize'], array('4', '10', '20', '50', '100', '250', '512'), true)) {
 			$input_errors[] = gettext("A valid value for Message Cache Size must be specified.");
 		}

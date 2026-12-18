@@ -40,17 +40,37 @@ $pglinks = array("", "status_ipsec.php", "@self");
 $shortcut_section = "ipsec";
 include("head.inc");
 
+$sad = ipsec_dump_sad();
+$input_errors = [];
+
 /* delete any SA? */
 if ($_POST['act'] == "del") {
-	$fd = @popen("/sbin/setkey -c > /dev/null 2>&1", "w");
-	if ($fd) {
-		fwrite($fd, "delete {$_POST['src']} {$_POST['dst']} {$_POST['proto']} {$_POST['spi']} ;\n");
-		pclose($fd);
-		sleep(1);
+	$found = false;
+	foreach ($sad as $sa) {
+		if (($sa['src'] == $_POST['src']) &&
+		    ($sa['dst'] == $_POST['dst']) &&
+		    ($sa['proto'] == $_POST['proto']) &&
+		    ($sa['spi'] == $_POST['spi'])) {
+			$found = true;
+		}
+	}
+	if ($found) {
+		$fd = @popen("/sbin/setkey -c > /dev/null 2>&1", "w");
+		if ($fd) {
+			fwrite($fd, "delete {$_POST['src']} {$_POST['dst']} {$_POST['proto']} 0x{$_POST['spi']} ;\n");
+			pclose($fd);
+			sleep(1);
+			/* Refresh SAD list after deleting that entry */
+			$sad = ipsec_dump_sad();
+		}
+	} else {
+		$input_errors[] = gettext("The requested SAD entry does not exist and cannot be deleted.");
 	}
 }
 
-$sad = ipsec_dump_sad();
+if ($input_errors) {
+	print_input_errors($input_errors);
+}
 
 $tab_array = array();
 $tab_array[] = array(gettext("Overview"), false, "status_ipsec.php");
@@ -103,7 +123,7 @@ if (count($sad)) {
 						$args = "src=" . rawurlencode($sa['src']);
 						$args .= "&amp;dst=" . rawurlencode($sa['dst']);
 						$args .= "&amp;proto=" . rawurlencode($sa['proto']);
-						$args .= "&amp;spi=" . rawurlencode("0x" . $sa['spi']);
+						$args .= "&amp;spi=" . rawurlencode($sa['spi']);
 					?>
 					<a href="status_ipsec_sad.php?act=del&amp;<?=$args?>" usepost><i class="fa-solid fa-trash-can" title="<?=gettext("Remove this SPD Entry")?>"></i></a>
 				</td>

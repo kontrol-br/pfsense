@@ -82,10 +82,16 @@ if ($_POST['save']) {
 			$input_errors[] = gettext("A valid RADIUS server address must be specified.");
 		}
 
+		if (preg_match('("|#|\r|\n|\t)', $_POST['secret']) === 1) {
+			$input_errors[] = gettext("Invalid content in Secret.");
+		}
 		if ($_POST['secret'] != $_POST['secret_confirm']) {
 			$input_errors[] = gettext("Secret and confirmation must match");
 		}
 
+		if (preg_match('("|#|\r|\n|\t)', $_POST['radiussecret']) === 1) {
+			$input_errors[] = gettext("Invalid content in RADIUS Secret.");
+		}
 		if ($_POST['radiussecret'] != $_POST['radiussecret_confirm']) {
 			$input_errors[] = gettext("RADIUS secret and confirmation must match");
 		}

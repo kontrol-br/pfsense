@@ -529,24 +529,28 @@ $priv_list['page-system-packagemanager-installed']['match'][] = "pkg_mgr_install
 $priv_list['page-services-acb'] = array();
 $priv_list['page-services-acb']['name'] = gettext("WebCfg - Services: Auto Config Backup: Restore");
 $priv_list['page-services-acb']['descr'] = gettext("Restore from auto config backup.");
+$priv_list['page-services-acb']['warn'] = "standard-warning-root";
 $priv_list['page-services-acb']['match'] = array();
 $priv_list['page-services-acb']['match'][] = "services_acb.php*";
 
 $priv_list['page-services-acb-backup'] = array();
 $priv_list['page-services-acb-backup']['name'] = gettext("WebCfg - Services: Auto Config Backup: Backup Now");
 $priv_list['page-services-acb-backup']['descr'] = gettext("Create a new auto config backup entry.");
+$priv_list['page-services-acb-backup']['warn'] = "standard-warning-root";
 $priv_list['page-services-acb-backup']['match'] = array();
 $priv_list['page-services-acb-backup']['match'][] = "services_acb_backup.php*";
 
 $priv_list['page-services-acb-changekey'] = array();
 $priv_list['page-services-acb-changekey']['name'] = gettext("WebCfg - Services: Auto Config Backup: Change Device Key");
 $priv_list['page-services-acb-changekey']['descr'] = gettext("Change the auto config backup device key.");
+$priv_list['page-services-acb-changekey']['warn'] = "standard-warning-root";
 $priv_list['page-services-acb-changekey']['match'] = array();
 $priv_list['page-services-acb-changekey']['match'][] = "services_acb_changekey.php*";
 
 $priv_list['page-services-acb-settings'] = array();
 $priv_list['page-services-acb-settings']['name'] = gettext("WebCfg - Services: Auto Config Backup: Settings");
 $priv_list['page-services-acb-settings']['descr'] = gettext("Configure the auto config backup system.");
+$priv_list['page-services-acb-settings']['warn'] = "standard-warning-root";
 $priv_list['page-services-acb-settings']['match'] = array();
 $priv_list['page-services-acb-settings']['match'][] = "services_acb_settings.php*";
 
@@ -1210,6 +1214,7 @@ $priv_list['page-system-usermanager-settings']['match'][] = "system_usermanager_
 $priv_list['page-hidden-uploadconfiguration'] = array();
 $priv_list['page-hidden-uploadconfiguration']['name'] = gettext("WebCfg - Hidden: Upload Configuration");
 $priv_list['page-hidden-uploadconfiguration']['descr'] = gettext("Allow access to the 'Hidden: Upload Configuration' page.");
+$priv_list['page-hidden-uploadconfiguration']['warn'] = "standard-warning-root";
 $priv_list['page-hidden-uploadconfiguration']['match'] = array();
 $priv_list['page-hidden-uploadconfiguration']['match'][] = "uploadconfig.php*";
 
@@ -1294,6 +1299,7 @@ $priv_list['page-openvpn-server']['match'][] = "vpn_openvpn_server.php*";
 $priv_list['page-pfsensewizardsubsystem'] = array();
 $priv_list['page-pfsensewizardsubsystem']['name'] = gettext("WebCfg - Wizard Subsystem");
 $priv_list['page-pfsensewizardsubsystem']['descr'] = gettext("Allow access to the Wizard Subsystem (e.g. Setup Wizard, OpenVPN Wizard).");
+$priv_list['page-pfsensewizardsubsystem']['warn'] = "standard-warning-root";
 $priv_list['page-pfsensewizardsubsystem']['match'] = array();
 $priv_list['page-pfsensewizardsubsystem']['match'][] = "wizard.php*";
 

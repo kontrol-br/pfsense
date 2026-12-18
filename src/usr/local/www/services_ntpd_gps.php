@@ -156,6 +156,29 @@ if ($_POST) {
 		$input_errors[] = gettext("The selected GPS port does not exist.");
 	}
 
+	if ($_POST['gpsfudge1'] &&
+	    !is_numeric($_POST['gpsfudge1'])) {
+		$input_errors[] = gettext("Fudge Time 1 must be numeric.");
+	}
+
+	if ($_POST['gpsfudge2'] &&
+	    !is_numeric($_POST['gpsfudge2'])) {
+		$input_errors[] = gettext("Fudge Time 2 must be numeric.");
+	}
+
+	if ($_POST['gpsstratum'] &&
+	    (!is_numeric($_POST['gpsstratum']) ||
+	    ($_POST['gpsstratum'] < 0) ||
+	    ($_POST['gpsstratum'] > 15))) {
+		$input_errors[] = gettext("Stratum must be an integer from 0-15.");
+	}
+
+	if ($_POST['gpsrefid'] &&
+	    ((strlen($_POST['gpsrefid']) > 4) ||
+	    !ctype_print($_POST['gpsrefid']))) {
+		$input_errors[] = gettext("Clock ID must be 1 to 4 printable ASCII characters.");
+	}
+
 	if (!array_key_exists($pconfig['gpsminpoll'], $ntp_poll_values)) {
 		$input_errors[] = gettext("The supplied value for Minimum Poll Interval is invalid.");
 	}
@@ -200,7 +223,7 @@ if ($_POST && empty($input_errors)) {
 	} elseif (config_path_enabled('ntpd/gps', 'speed')) {
 		config_del_path('ntpd/gps/speed');
 	}
-	
+
 	if (!empty($_POST['autobaudinit'])) {
 		config_set_path('ntpd/gps/autobaudinit', $_POST['autobaudinit']);
 	} else {
@@ -231,7 +254,7 @@ if ($_POST && empty($input_errors)) {
 		config_del_path('ntpd/gps/fudge2');
 	}
 
-	if (!empty($_POST['gpsstratum']) && ($_POST['gpsstratum']) < 17) {
+	if (!empty($_POST['gpsstratum'])) {
 		config_set_path('ntpd/gps/stratum', $_POST['gpsstratum']);
 	} else {
 		config_del_path('ntpd/gps/stratum');
@@ -414,17 +437,17 @@ if (!empty($serialports)) {
 				'It is recommended to configure the GPS to send only one sentence at a baud rate of 4800 or 9600.%1$s' .
 				'Autoset tries to find the correct baud rate of the GPS device and then saves the configuration.%1$s' .
 				'Always Auto tries to find the correct baud rate of the GPS device every time NTPd is started.', '<br /><br />');
-	
+
 	$section->addInput(new Form_Checkbox(
 		'autobaudinit',
 		null,
 		'Check baud rate before sending init commands (default: unchecked).',
 		$pconfig['autobaudinit']
 	))->setHelp(
-		'Before sending the initialization commands, check the GPS baud rate. ' . 
+		'Before sending the initialization commands, check the GPS baud rate. ' .
 		'If it is not correct try to find the correct baud rate automatically, ' .
 		'send the initialization commands if the correct rate is found, ' .
-		'and then set the baud rate to the configured speed.%1$s' . 
+		'and then set the baud rate to the configured speed.%1$s' .
 		'This is useful if the GPS device resets back to a default rate on power loss ' .
 		'or when changing the baud rate.', '<br /><br />');
 }
@@ -450,21 +473,21 @@ $section->addInput(new Form_Input(
 	'Fudge Time 1',
 	'text',
 	$pconfig['fudge1']
-))->setHelp('Fudge time 1 is used to specify the GPS PPS signal offset (default: 0.0).');
+))->setHelp('Fudge time 1 is used to specify the GPS PPS signal offset in decimal seconds (default: 0.0).');
 
 $section->addInput(new Form_Input(
 	'gpsfudge2',
 	'Fudge Time 2',
 	'text',
 	$pconfig['fudge2']
-))->setHelp('Fudge time 2 is used to specify the GPS time offset (default: 0.0).');
+))->setHelp('Fudge time 2 is used to specify the GPS time offset in decimal seconds (default: 0.0).');
 
 $section->addInput(new Form_Input(
 	'gpsstratum',
-	'Stratum (0-16)',
+	'Stratum',
 	'text',
 	$pconfig['stratum']
-))->setHelp('This may be used to change the GPS Clock stratum (default: 0). This may be useful to, for some reason, have ntpd prefer a different clock.');
+))->setHelp('This may be used to change the GPS Clock stratum between 0-15 (default: 0). This may be useful to, for some reason, have ntpd prefer a different clock.');
 
 $section->addInput(new Form_Select(
 	'gpsminpoll',
@@ -542,7 +565,7 @@ $section->addInput(new Form_Input(
 	'text',
 	$pconfig['refid'],
 	['placeholder' => '1 to 4 characters']
-))->setHelp('This may be used to change the GPS Clock ID (default: GPS).');
+))->setHelp('This may be used to change the GPS Clock ID (default: GPS). Must be 1-4 printable ASCII characters.');
 
 // Statistics logging section
 $btnadv = new Form_Button(

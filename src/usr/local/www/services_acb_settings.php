@@ -29,6 +29,7 @@
 ##|*IDENT=page-services-acb-settings
 ##|*NAME=Services: Auto Config Backup: Settings
 ##|*DESCR=Configure the auto config backup system.
+##|*WARN=standard-warning-root
 ##|*MATCH=services_acb_settings.php*
 ##|-PRIV
 

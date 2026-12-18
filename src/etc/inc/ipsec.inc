@@ -1841,7 +1841,7 @@ function ipsec_setup_strongswan() {
 
 		if (!empty(config_get_path('ipsec/client/login_banner'))) {
 			$ssconf['charon']['plugins']['attr'][] = "# Login Banner";
-			$ssconf['charon']['plugins']['attr']['28672'] = config_get_path('ipsec/client/login_banner');
+			$ssconf['charon']['plugins']['attr']['28672'] = str_replace(['{', '}', '#', "\r", "\n"], '', config_get_path('ipsec/client/login_banner'));
 		}
 
 		if (config_path_enabled('ipsec/client', 'save_passwd')) {

@@ -782,16 +782,16 @@ function get_carp_interface_status($carpid) {
 	$carpiface = get_configured_vip_interface($carpid);
 	if ($carpiface == NULL)
 		return "";
-	$interface = get_real_interface($carpiface);
+	$interface = escapeshellarg(get_real_interface($carpiface));
 	if ($interface == NULL)
 		return "";
 	$vip = get_configured_vip($carpid);
 	if ($vip == NULL || !isset($vip['vhid']))
 		return "";
 
-	$vhid = $vip['vhid'];
+	$vhid = intval($vip['vhid']);
 	$carp_query = [];
-	exec("/sbin/ifconfig {$interface} | /usr/bin/grep \"carp:.* vhid {$vhid} \"", $carp_query);
+	exec("/sbin/ifconfig {$interface} | /usr/bin/grep " . escapeshellarg('carp:.* vhid ' . $vhid), $carp_query);
 	foreach ($carp_query as $int) {
 		if (stripos($int, "MASTER"))
 			return "MASTER";

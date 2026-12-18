@@ -234,9 +234,10 @@
 				$this->_FQDN = $dnsHost;
 			}
 
-			$this->_cacheFile = "{$g['conf_path']}/dyndns_{$dnsIf}{$dnsService}" . escapeshellarg($this->_FQDN) . "{$dnsID}.cache";
-			$this->_cacheFile_v6 = "{$g['conf_path']}/dyndns_{$dnsIf}{$dnsService}" . escapeshellarg($this->_FQDN) . "{$dnsID}_v6.cache";
-			$this->_debugFile = "{$g['varetc_path']}/dyndns_{$dnsIf}{$dnsService}" . escapeshellarg($this->_FQDN) . "{$dnsID}.debug";
+			$cache_file_name = "dyndns_" . hash('xxh3', "{$dnsIf}|{$dnsService}|{$this->_FQDN}|{$dnsID}");
+			$this->_cacheFile = "{$g['conf_path']}/{$cache_file_name}.cache";
+			$this->_cacheFile_v6 = "{$g['conf_path']}/{$cache_file_name}_v6.cache";
+			$this->_debugFile = "{$g['varetc_path']}/{$cache_file_name}.debug";
 
 			$this->_curlIpresolveV4 = match ($dnsService) {
 				'dnsimple-v6' => true,

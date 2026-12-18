@@ -25,6 +25,27 @@ require_once("interfaces.inc");
 require_once("pfsense-utils.inc");
 
 // Functions included by firewall_virtual_ip.php =============================
+function build_vip_if_list() {
+	$interfaces = get_configured_interface_with_descr(true);
+	$carplist = get_configured_vip_list('all', VIP_CARP);
+
+	foreach ($carplist as $vipname => $address) {
+		$interfaces[$vipname] = $address;
+		$interfaces[$vipname] .= " (";
+		if (get_vip_descr($address)) {
+			$interfaces[$vipname] .= get_vip_descr($address);
+		} else {
+			$vip = get_configured_vip($vipname);
+			$interfaces[$vipname] .= "vhid: {$vip['vhid']}";
+		}
+		$interfaces[$vipname] .= ")";
+	}
+
+	$interfaces['lo0'] = 'Localhost';
+
+	return($interfaces);
+}
+
 function find_last_used_vhid() {
 	$vhid = 0;
 	foreach (config_get_path('virtualip/vip', []) as $vip) {
@@ -66,6 +87,10 @@ function saveVIP($post, $json = false) {
 
 	if (!$json) {
 		do_input_validation($post, $reqdfields, $reqdfieldsn, $input_errors);
+	}
+
+	if (!array_key_exists($post['interface'], build_vip_if_list())) {
+		$input_errors[] = gettext("The requested Interface is not valid.");
 	}
 
 	if ($post['subnet']) {
@@ -141,6 +166,24 @@ function saveVIP($post, $json = false) {
 					$input_errors[] = sprintf(gettext('VHID %1$s is already in use on interface %2$s. Pick a unique number on this interface.'), $post['vhid'], convert_friendly_interface_to_friendly_descr($post['interface']));
 				}
 				$idtracker++;
+			}
+
+			if ((!is_numericint($post['vhid'])) ||
+			    ($post['vhid'] < 1) ||
+			    ($post['vhid'] > 255)) {
+				$input_errors[] = gettext("CARP VHID Group must be an integer from 1-255.");
+			}
+
+			if ((!is_numericint($post['advbase'])) ||
+			    ($post['advbase'] < 1) ||
+			    ($post['advbase'] > 254)) {
+				$input_errors[] = gettext("CARP Base must be an integer from 1-255.");
+			}
+
+			if ((!is_numericint($post['advskew'])) ||
+			    ($post['advskew'] < 0) ||
+			    ($post['advskew'] > 254)) {
+				$input_errors[] = gettext("CARP Skew must be an integer from 1-255.");
 			}
 
 			if (empty($post['password'])) {

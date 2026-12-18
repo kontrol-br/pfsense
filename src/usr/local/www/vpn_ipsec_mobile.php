@@ -270,6 +270,9 @@ if ($_POST['save']) {
 		if (!strlen($pconfig['login_banner'])) {
 			$input_errors[] = gettext("A valid value for 'Login Banner' must be specified.");
 		}
+		if (preg_match('({|}|#|\r|\n)', $pconfig['login_banner']) === 1) {
+			$input_errors[] = gettext("Invalid content in Login Banner.");
+		}
 	}
 
 	if ($pconfig['user_source']) {
@@ -939,7 +942,8 @@ $group->add(new Form_Input(
 	'',
 	'text',
 	$pconfig['login_banner']
-));
+))->setHelp('Brief message displayed to users at login in when using IKEv1 Xauth. %1$s' .
+	'Cannot contain any of the following characters: {, }, #, carriage return, newline.', '<br/>');
 
 $section->add($group);
 

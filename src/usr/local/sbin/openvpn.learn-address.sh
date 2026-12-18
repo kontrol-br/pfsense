@@ -57,9 +57,10 @@ if [ -n "${IP}" ] && [ "$(/usr/bin/basename ${IP})" = "${IP}" ]; then
 				) && /bin/mv "${TMPCONF}" "${CONF}"
 
 				# do not restart unbound on connect, see https://redmine.pfsense.org/issues/11129
-				/usr/bin/su -m unbound -c "/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data ${CN}.${DOMAIN} ${ARECORD} ${IP}"
-				/usr/bin/su -m unbound -c "/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data ${CN} ${ARECORD} ${IP}"
-				/usr/bin/su -m unbound -c "/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data ${PTRRECORD} PTR ${CN}.${DOMAIN}"
+				export CN DOMAIN ARECORD IP PTRRECORD
+				/usr/bin/su -m unbound -c '/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data "${CN}.${DOMAIN}" "${ARECORD}" "${IP}"'
+				/usr/bin/su -m unbound -c '/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data "${CN}" "${ARECORD}" "${IP}"'
+				/usr/bin/su -m unbound -c '/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data "${PTRRECORD}" PTR "${CN}.${DOMAIN}"'
 
 			fi
 
@@ -71,9 +72,10 @@ if [ -n "${IP}" ] && [ "$(/usr/bin/basename ${IP})" = "${IP}" ]; then
 			# CN is not set on delete
 			if [ -f "${CONF}" ]; then
 				CN=`/usr/bin/sed -nr "s/(local-data-ptr\:) "\""(.*) (.*).${DOMAIN}"\""/\3/p" "${CONF}"` &&
-				/usr/bin/su -m unbound -c "/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data_remove ${CN}.${DOMAIN}" &&
-				/usr/bin/su -m unbound -c "/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data_remove ${CN}" &&
-				/usr/bin/su -m unbound -c "/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data_remove ${PTRRECORD}"
+				export CN DOMAIN PTRRECORD
+				/usr/bin/su -m unbound -c '/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data_remove "${CN}.${DOMAIN}"' &&
+				/usr/bin/su -m unbound -c '/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data_remove "${CN}"' &&
+				/usr/bin/su -m unbound -c '/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf local_data_remove "${PTRRECORD}"'
 				/bin/rm "${CONF}"
 			fi
 		;;

@@ -29,6 +29,7 @@
 ##|*IDENT=page-services-acb-changekey
 ##|*NAME=Services: Auto Config Backup: Change Device Key
 ##|*DESCR=Change the auto config backup device key.
+##|*WARN=standard-warning-root
 ##|*MATCH=services_acb_changekey.php*
 ##|-PRIV
 

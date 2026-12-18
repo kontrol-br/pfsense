@@ -448,7 +448,8 @@ function stop_dpinger($gwname = '') {
 }
 
 function start_dpinger($gateway) {
-	if (!isset($gateway['gwifip'])) {
+	if (!isset($gateway['gwifip']) ||
+	    !is_ipaddr($gateway['monitor'])) {
 		return (false);
 	}
 
@@ -468,10 +469,10 @@ function start_dpinger($gateway) {
 
 	$params  = "-S ";			/* Log warnings via syslog */
 	$params .= "-r 0 ";			/* Disable unused reporting thread */
-	$params .= "-i {$gateway['name']} ";	/* Identifier */
-	$params .= "-B {$gateway['gwifip']} ";	/* Bind src address */
-	$params .= "-p {$pidfile} ";		/* PID filename */
-	$params .= "-u {$socket} ";		/* Status Socket */
+	$params .= "-i " . escapeshellarg($gateway['name']) . " ";      /* Identifier */
+	$params .= "-B " . escapeshellarg($gateway['gwifip']) . " ";    /* Bind src address */
+	$params .= "-p " . escapeshellarg($pidfile) . " ";      /* PID filename */
+	$params .= "-u " . escapeshellarg($socket) . " ";       /* Status Socket */
 	if (!$gateway['action_disable']) {
 		$params .= "-C \"{$alarm_cmd}\" ";	/* Command to run on alarm */
 	}
@@ -532,7 +533,7 @@ function start_dpinger($gateway) {
 	}
 
 	/* Redirect stdout to /dev/null to avoid exec() to wait for dpinger */
-	return mwexec("/usr/local/bin/dpinger {$params} {$gateway['monitor']} >/dev/null");
+	return mwexec("/usr/local/bin/dpinger {$params} " . escapeshellarg($gateway['monitor']) . " >/dev/null");
 }
 
 /*

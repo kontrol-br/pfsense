@@ -1400,7 +1400,7 @@ function buffer_rules_load() {
 				$buffer_rules_normal[$key] = str_replace(
 					RULE_LABEL_KEY_DESCRIPTION . RULE_LABEL_DELIMITER,
 					'',
-					$rule['labels']
+					htmlspecialchars($rule['labels'])
 				);
 				continue;
 			} elseif (!is_array($rule['labels'])) {
@@ -1413,13 +1413,13 @@ function buffer_rules_load() {
 					$buffer_rules_normal[$key] = str_replace(
 						RULE_LABEL_KEY_DESCRIPTION . RULE_LABEL_DELIMITER,
 						'',
-						$label
+						htmlspecialchars($label)
 					);
 				} elseif (str_starts_with($label, RULE_LABEL_KEY_TAGS . RULE_LABEL_DELIMITER)) {
 					$tags = explode(RULE_LABEL_TAG_DELIMITER, str_replace(
 						RULE_LABEL_KEY_TAGS . RULE_LABEL_DELIMITER,
 						'',
-						$label
+						htmlspecialchars($label)
 					));
 				}
 			}

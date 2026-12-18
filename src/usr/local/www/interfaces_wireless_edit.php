@@ -48,7 +48,12 @@ function clone_compare($a, $b) {
 	return strnatcmp($a['cloneif'], $b['cloneif']);
 }
 
-$portlist = get_interface_list();
+$wireless_parents = build_parent_list();
+$wireless_modes = [
+	'bss' => gettext('Infrastructure (BSS)'),
+	'adhoc' => gettext('Ad-hoc (IBSS)'),
+	'hostap' => gettext('Access Point')
+];
 
 if (is_numericint($_REQUEST['id'])) {
 	$id = $_REQUEST['id'];
@@ -64,6 +69,7 @@ if ($this_clone_config) {
 
 if ($_POST['save']) {
 	unset($input_errors);
+	$input_errors = [];
 	$pconfig = $_POST;
 
 	/* input validation */
@@ -71,6 +77,14 @@ if ($_POST['save']) {
 	$reqdfieldsn = array(gettext("Parent interface"), gettext("Mode"));
 
 	do_input_validation($_POST, $reqdfields, $reqdfieldsn, $input_errors);
+
+	if (!array_key_exists($_POST['if'], $wireless_parents)) {
+		$input_errors[] = gettext("Invalid Parent Interface");
+	}
+
+	if (!array_key_exists($_POST['mode'], $wireless_modes)) {
+		$input_errors[] = gettext("Invalid Mode");
+	}
 
 	if (!$input_errors) {
 		$clone = array();
@@ -170,18 +184,14 @@ $section->addInput(new Form_Select(
 	'if',
 	'*Parent Interface',
 	$pconfig['if'],
-	build_parent_list()
+	$wireless_parents
 ));
 
 $section->addInput(new Form_Select(
 	'mode',
 	'*Mode',
 	$pconfig['mode'],
-	array(
-		'bss' => gettext('Infrastructure (BSS)'),
-		'adhoc' => gettext('Ad-hoc (IBSS)'),
-		'hostap' => gettext('Access Point')
-	)
+	$wireless_modes
 ));
 
 $section->addInput(new Form_Input(

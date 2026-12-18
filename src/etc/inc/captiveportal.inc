@@ -1806,7 +1806,7 @@ function portal_hostname_from_client_ip($cliip) {
 		$listenporthttp = $cpcfg['listenporthttp'] ? $cpcfg['listenporthttp'] : ($cpcfg['zoneid'] + 8000);
 		$ifip = portal_ip_from_client_ip($cliip);
 		if (!$ifip) {
-			$ourhostname = config_get_path('system/hostname') . config_get_path('system/domain');
+                       $ourhostname = config_get_path('system/hostname') . '.' . config_get_path('system/domain');
 		} else {
 			$ourhostname = (is_ipaddrv6($ifip)) ? "[{$ifip}]" : "{$ifip}";
 		}

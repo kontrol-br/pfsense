@@ -206,6 +206,9 @@
 				$input_errors[] = gettext("NTP Time Server names may only contain the characters a-z, 0-9, '-' and '.'. Entries may be separated by spaces.");
 			}
 		}
+		if (!in_array($_POST['timezone'], system_get_timezone_list())) {
+			$input_errors[] = gettext("Invalid Time Zone");
+		}
 		if (!empty($input_errors)) {
 			$stepid = $stepid - 1;
 		}

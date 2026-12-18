@@ -140,13 +140,21 @@ if ($_POST['save']) {
 
 		for ($x = 0; $x < 4999; $x++) {
 			if ($_POST["username{$x}"]) {
+				/* Validate users. Do not include the username or password in the error message. */
+				if (preg_match("/[^a-zA-Z0-9\.\@\-_]/", $_POST["username{$x}"])) {
+					$input_errors[] = sprintf(gettext("Username for entry %d contains invalid characters."), $x+1);
+				}
 				if (empty($_POST["password{$x}"])) {
-					$input_errors[] = sprintf(gettext("No password specified for username %s"), $_POST["username{$x}"]);
-				} elseif (preg_match("/^!/", trim($_POST["password{$x}"]))) {
-					$input_errors[] = gettext("User passwords cannot start with '!'.");
+					$input_errors[] = sprintf(gettext("Missing password for entry %d"), $x+1);
+				}
+				if (preg_match("/^!/", trim($_POST["password{$x}"]))) {
+					$input_errors[] = sprintf(gettext("Password for entry %d cannot start with '!'."), $x+1);
+				}
+				if (preg_match('("|#|\r|\n|\t)', $_POST["password{$x}"])) {
+					$input_errors[] = sprintf(gettext("Password for entry %d contains invalid characters."), $x+1);
 				}
 				if ($_POST["ip{$x}"] != "" && !is_ipaddrv4($_POST["ip{$x}"])) {
-					$input_errors[] = sprintf(gettext("Incorrect ip address specified for username %s"), $_POST["username{$x}"]);
+					$input_errors[] = sprintf(gettext("Invalid IP address specified for entry %d"), $x+1);
 				}
 			}
 		}

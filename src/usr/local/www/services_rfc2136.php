@@ -97,8 +97,9 @@ foreach (config_get_path('dnsupdates/dnsupdate', []) as $rfc2136):
 	if (!is_array($rfc2136) || empty($rfc2136)) {
 		continue;
 	}
-	$filename = "{$g['conf_path']}/dyndns_{$rfc2136['interface']}_rfc2136_" . escapeshellarg($rfc2136['host']) . "_{$rfc2136['server']}.cache";
-	$filename_v6 = "{$g['conf_path']}/dyndns_{$rfc2136['interface']}_rfc2136_" . escapeshellarg($rfc2136['host']) . "_{$rfc2136['server']}_v6.cache";
+	$cache_file_name = "{$g['conf_path']}/dyndns_rfc2136_" . hash('xxh3', "{$rfc2136['interface']}|{$rfc2136['host']}|{$rfc2136['server']}");
+	$filename = "{$cache_file_name}.cache";
+	$filename_v6 = "{$cache_file_name}_v6.cache";
 	$if = get_failover_interface($rfc2136['interface']);
 
 	if (file_exists($filename)) {

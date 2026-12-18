@@ -43,6 +43,24 @@ if ($_POST) {
 		$input_errors[] = gettext("The selected PPS port does not exist.");
 	}
 
+	if ($_POST['ppsfudge1'] &&
+	    !is_numeric($_POST['ppsfudge1'])) {
+		$input_errors[] = gettext("Fudge Time must be numeric.");
+	}
+
+	if ($_POST['ppsstratum'] &&
+	    (!is_numeric($_POST['ppsstratum']) ||
+	    ($_POST['ppsstratum'] < 0) ||
+	    ($_POST['ppsstratum'] > 15))) {
+		$input_errors[] = gettext("Stratum must be an integer from 0-15.");
+	}
+
+	if ($_POST['ppsrefid'] &&
+	    ((strlen($_POST['ppsrefid']) > 4) ||
+	    !ctype_print($_POST['ppsrefid']))) {
+		$input_errors[] = gettext("Clock ID must be 1 to 4 printable ASCII characters.");
+	}
+
 	if (!array_key_exists($pconfig['ppsminpoll'], $ntp_poll_values)) {
 		$input_errors[] = gettext("The supplied value for Minimum Poll Interval is invalid.");
 	}
@@ -70,7 +88,7 @@ if ($_POST) {
 			config_del_path('ntpd/pps/fudge1');
 		}
 
-		if (!empty($_POST['ppsstratum']) && ($_POST['ppsstratum']) < 17) {
+		if (!empty($_POST['ppsstratum'])) {
 			config_set_path('ntpd/pps/stratum', $_POST['ppsstratum']);
 		} else {
 			config_del_path('ntpd/pps/stratum');
@@ -164,14 +182,14 @@ $section->addInput(new Form_Input(
 	'Fudge Time',
 	'text',
 	$pconfig['fudge1']
-))->setHelp('Fudge time is used to specify the PPS signal offset from the actual second such as the transmission delay between the transmitter and the receiver (default: 0.0).');
+))->setHelp('Fudge time is used to specify the PPS signal offset from the actual second such as the transmission delay between the transmitter and the receiver, given in decimal seconds (default: 0.0).');
 
 $section->addInput(new Form_Input(
 	'ppsstratum',
 	'Stratum',
 	'text',
 	$pconfig['stratum']
-))->setHelp('This may be used to change the PPS Clock stratum (default: 0). This may be useful to, for some reason, have ntpd prefer a different clock and just monitor this source.');
+))->setHelp('This may be used to change the PPS Clock stratum between 0-15 (default: 0). This may be useful to, for some reason, have ntpd prefer a different clock and just monitor this source.');
 
 $section->addInput(new Form_Select(
 	'ppsminpoll',
@@ -214,7 +232,7 @@ $section->addInput(new Form_Input(
 	'text',
 	$pconfig['refid'],
 	['placeholder' => '1 to 4 characters']
-))->setHelp('This may be used to change the PPS Clock ID (default: PPS).');
+))->setHelp('This may be used to change the PPS Clock ID (default: PPS). Must be 1-4 printable ASCII characters.');
 
 $form->add($section);
 print($form);

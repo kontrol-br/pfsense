@@ -135,13 +135,19 @@ $ifdescs = get_configured_interface_with_descr();
 
 $iflist = filter_get_interface_list();
 
-if (!$if || !isset($iflist[$if])) {
-	if ($if != 'any' &&
-	    $if != 'EthernetRules' &&
-	    $if != 'FloatingRules' &&
-	    !config_path_enabled('system/webgui', 'requirefirewallinterface')) {
-		/* default to the first configured interface */
-		$if = array_key_first($ifdescs);
+if (!$if ||
+    !isset($iflist[$if])) {
+	if (($if != 'any') &&
+	    ($if != 'EthernetRules') &&
+	    ($if != 'FloatingRules')) {
+		/* Interface is empty or not valid */
+		if (!config_path_enabled('system/webgui', 'requirefirewallinterface')) {
+			/* Default to the first configured interface */
+			$if = array_key_first($ifdescs);
+		} else {
+			/* Do not retain an invalid value. */
+			$if = null;
+		}
 	}
 }
 
@@ -161,7 +167,7 @@ if ($_POST['act'] == "del") {
 			mark_subsystem_dirty('filter');
 		}
 
-		header("Location: firewall_rules.php?if=" . htmlspecialchars($if));
+		header("Location: firewall_rules.php?if=" . urlencode($if));
 		exit;
 	}
 }
@@ -170,7 +176,7 @@ if (($_POST['act'] == 'killid') &&
     (!empty($_POST['tracker'])) &&
     (!empty($if))) {
 	mwexec("/sbin/pfctl -k label -k " . escapeshellarg(make_rule_label_string($_POST['tracker'], RULE_LABEL_KEY_IDENTIFIER, false)));
-	header("Location: firewall_rules.php?if=" . htmlspecialchars($if));
+		header("Location: firewall_rules.php?if=" . urlencode($if));
 	exit;
 }
 
@@ -187,7 +193,7 @@ if (isset($_POST['del_x'])) {
 			mark_subsystem_dirty('filter');
 		}
 
-		header("Location: firewall_rules.php?if=" . htmlspecialchars($if));
+		header("Location: firewall_rules.php?if=" . urlencode($if));
 		exit;
 	}
 } elseif (isset($_POST['toggle_x'])) {
@@ -203,7 +209,7 @@ if (isset($_POST['del_x'])) {
 			mark_subsystem_dirty('filter');
 		}
 
-		header("Location: firewall_rules.php?if=" . htmlspecialchars($if));
+		header("Location: firewall_rules.php?if=" . urlencode($if));
 		exit;
 	}
 } else if ($_POST['act'] == "toggle") {
@@ -219,7 +225,7 @@ if (isset($_POST['del_x'])) {
 			mark_subsystem_dirty('filter');
 		}
 
-		header("Location: firewall_rules.php?if=" . htmlspecialchars($if));
+	header("Location: firewall_rules.php?if=" . urlencode($if));
 		exit;
 	}
 } else if ($_POST['order-store']) {
@@ -238,7 +244,9 @@ if (isset($_POST['del_x'])) {
 		$idx = 0;
 
 		foreach ($_POST['separator'] as $separator) {
-			$new_separator['sep' . $idx++] = $separator;
+			if (in_array($separator['color'], ['bg-info', 'bg-danger', 'bg-success', 'bg-warning'])) {
+				$new_separator['sep' . $idx++] = $separator;
+			}
 		}
 
 		if ($a_separators !== $new_separator) {
@@ -259,7 +267,7 @@ if (isset($_POST['del_x'])) {
 		}
 	}
 
-	header("Location: firewall_rules.php?if=" . htmlspecialchars($if));
+	header("Location: firewall_rules.php?if=" . urlencode($if));
 	exit;
 } elseif (isset($_POST['dstif']) && !empty($_POST['dstif']) &&
     isset($iflist[$_POST['dstif']]) && have_ruleint_access($_POST['dstif']) &&
@@ -315,6 +323,10 @@ foreach ($tab_array as $dtab) {
 		$bctab = $dtab[0];
 		break;
 	}
+}
+
+if (empty($bctab)) {
+	$bctab = gettext("Select an Interface");
 }
 
 $pgtitle = array(gettext("Firewall"), gettext("Rules"), $bctab);
@@ -388,7 +400,7 @@ if (isset($if)):
 </style>
 
 <form id="mainform" method="post">
-	<input name="if" id="if" type="hidden" value="<?=$if?>" />
+	<input name="if" id="if" type="hidden" value="<?=htmlspecialchars($if)?>" />
 	<input name="dstif" id="dstif" type="hidden" value="" />
 	<input name="convertif" id="convertif" type="hidden" value="" />
 	<div class="panel panel-default">
@@ -457,7 +469,7 @@ if (isset($if)):
 						<td></td>
 						<td><?=gettext("Block private networks");?></td>
 						<td>
-							<a href="interfaces.php?if=<?=htmlspecialchars($if)?>" title="<?=gettext("Settings");?>" usepost><i class="fa-solid fa-cog"></i></a>
+							<a href="interfaces.php?if=<?=htmlspecialchars(urlencode($if))?>" title="<?=gettext("Settings");?>" usepost><i class="fa-solid fa-cog"></i></a>
 						</td>
 					</tr>
 <?php 	endif;?>
@@ -476,7 +488,7 @@ if (isset($if)):
 						<td></td>
 						<td><?=gettext("Block bogon networks");?></td>
 						<td>
-							<a href="interfaces.php?if=<?=htmlspecialchars($if)?>" title="<?=gettext("Settings");?>" usepost><i class="fa-solid fa-cog"></i></a>
+							<a href="interfaces.php?if=<?=htmlspecialchars(urlencode($if))?>" title="<?=gettext("Settings");?>" usepost><i class="fa-solid fa-cog"></i></a>
 						</td>
 					</tr>
 <?php 	endif;?>
@@ -529,7 +541,7 @@ foreach (get_filter_rules_list() as $filteri => $filterent):
 		}
 	?>
 						<td title="<?=$title_text?>">
-							<a href="?if=<?=htmlspecialchars($if);?>&amp;act=toggle&amp;id=<?=$filteri;?>" usepost>
+							<a href="?if=<?=htmlspecialchars(urlencode($if));?>&amp;act=toggle&amp;id=<?=$filteri;?>" usepost>
 								<i class="<?=$iconfn?>" title="<?=gettext("click to toggle enabled/disabled status");?>"></i>
 							</a>
 	<?php
@@ -567,7 +579,6 @@ foreach (get_filter_rules_list() as $filteri => $filterent):
 		//build Schedule popup box
 		$schedule_span_begin = "";
 		$schedule_span_end = "";
-		$sched_caption_escaped = "";
 		$sched_content = "";
 		$schedstatus = false;
 		$dayArray = array (gettext('Mon'), gettext('Tues'), gettext('Wed'), gettext('Thur'), gettext('Fri'), gettext('Sat'), gettext('Sun'));
@@ -668,10 +679,9 @@ foreach (get_filter_rules_list() as $filteri => $filterent):
 							$sched_content .= $dayFriendly . "; " . $timeFriendly . "<br />";
 						}
 					}
-					#FIXME
-					$sched_caption_escaped = str_replace("'", "\'", $schedule['descr']);
-					$schedule_span_begin = '<a href="/firewall_schedule_edit.php?id=' . $idx . '" data-toggle="popover" data-trigger="hover focus" title="' . $schedule['name'] . '" data-content="' .
-						$sched_caption_escaped . '" data-html="true">';
+
+					$schedule_span_begin = '<a href="/firewall_schedule_edit.php?id=' . $idx . '" data-toggle="popover" data-trigger="hover focus" title="' . htmlspecialchars($schedule['name']) . '" data-content="' .
+						htmlspecialchars($schedule['descr']) . '" data-html="true">';
 					$schedule_span_end = "</a>";
 				}
 				$idx++;
@@ -927,16 +937,16 @@ foreach (get_filter_rules_list() as $filteri => $filterent):
 							<a href="firewall_rules_edit.php?dup=<?=$filteri;?>" class="fa-regular fa-clone" title="<?=gettext('Copy')?>"></a>
 <?php if (isset($filterent['disabled'])) {
 ?>
-							<a href="?act=toggle&amp;if=<?=htmlspecialchars($if);?>&amp;id=<?=$filteri;?>" class="fa-regular fa-square-check" title="<?=gettext('Enable')?>" usepost></a>
+							<a href="?act=toggle&amp;if=<?=htmlspecialchars(urlencode($if));?>&amp;id=<?=$filteri;?>" class="fa-regular fa-square-check" title="<?=gettext('Enable')?>" usepost></a>
 <?php } else {
 ?>
-							<a href="?act=toggle&amp;if=<?=htmlspecialchars($if);?>&amp;id=<?=$filteri;?>" class="fa-solid fa-ban" title="<?=gettext('Disable')?>" usepost></a>
+							<a href="?act=toggle&amp;if=<?=htmlspecialchars(urlencode($if));?>&amp;id=<?=$filteri;?>" class="fa-solid fa-ban" title="<?=gettext('Disable')?>" usepost></a>
 <?php }
 ?>
-							<a href="?act=del&amp;if=<?=htmlspecialchars($if);?>&amp;id=<?=$filteri;?>" class="fa-solid fa-trash-can" title="<?=gettext('Delete this rule')?>" usepost></a>
+							<a href="?act=del&amp;if=<?=htmlspecialchars(urlencode($if));?>&amp;id=<?=$filteri;?>" class="fa-solid fa-trash-can" title="<?=gettext('Delete this rule')?>" usepost></a>
 <?php if (($filterent['type'] == 'pass') &&
 	    !empty($filterent['tracker'])): ?>
-							<a href="?act=killid&amp;if=<?=htmlspecialchars($if);?>&amp;id=<?=$filteri;?>&amp;tracker=<?=$filterent['tracker']?>" class="fa-solid fa-times do-confirm" title="<?=gettext('Kill states on this interface created by this rule')?>" usepost></a>
+							<a href="?act=killid&amp;if=<?=htmlspecialchars(urlencode($if));?>&amp;id=<?=$filteri;?>&amp;tracker=<?=$filterent['tracker']?>" class="fa-solid fa-times do-confirm" title="<?=gettext('Kill states on this interface created by this rule')?>" usepost></a>
 <?php endif; ?>
 						</td>
 					</tr>
@@ -972,11 +982,11 @@ foreach ($seprows as $idx => $sep) {
 <?php endif;?>
 
 	<nav class="action-buttons">
-		<a href="firewall_rules_edit.php?if=<?=htmlspecialchars($if);?>&amp;after=-1" role="button" class="btn btn-sm btn-success" title="<?=gettext('Add rule to the top of the list')?>">
+		<a href="firewall_rules_edit.php?if=<?=htmlspecialchars(urlencode($if));?>&amp;after=-1" role="button" class="btn btn-sm btn-success" title="<?=gettext('Add rule to the top of the list')?>">
 			<i class="fa-solid fa-turn-up icon-embed-btn"></i>
 			<?=gettext("Add");?>
 		</a>
-		<a href="firewall_rules_edit.php?if=<?=htmlspecialchars($if);?>" role="button" class="btn btn-sm btn-success" title="<?=gettext('Add rule to the end of the list')?>">
+		<a href="firewall_rules_edit.php?if=<?=htmlspecialchars(urlencode($if));?>" role="button" class="btn btn-sm btn-success" title="<?=gettext('Add rule to the end of the list')?>">
 			<i class="fa-solid fa-turn-down icon-embed-btn"></i>
 			<?=gettext("Add");?>
 		</a>
@@ -1100,7 +1110,7 @@ else: ?>
 //<![CDATA[
 
 //Need to create some variables here so that jquery/pfSenseHelpers.js can read them
-iface = "<?=strtolower($if)?>";
+iface = <?=json_encode(htmlspecialchars(strtolower($if)))?>;
 cncltxt = '<?=gettext("Cancel")?>';
 svtxt = '<?=gettext("Save")?>';
 svbtnplaceholder = '<?=gettext("Enter a description, Save, then drag to final location.")?>';

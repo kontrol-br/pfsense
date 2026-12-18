@@ -39,7 +39,9 @@ if ($_POST['act'] == "del") {
 	} else {
 		$hostname = $conf['host'];
 	}
-	@unlink("{$g['conf_path']}/dyndns_{$conf['interface']}{$conf['type']}" . escapeshellarg($hostname) . "{$conf['id']}.cache");
+	$cache_file_name = "{$g['conf_path']}/dyndns_" . hash('xxh3', "{$conf['interface']}|{$conf['type']}|{$hostname}|{$conf['id']}");
+	@unlink("{$cache_file_name}.cache");
+	@unlink("{$cache_file_name}_v6.cache");
 	config_del_path("dyndnses/dyndns/{$_POST['id']}");
 
 	write_config(gettext("Dynamic DNS client deleted."));
@@ -111,8 +113,9 @@ foreach (config_get_path("dyndnses/dyndns", []) as $dyndns):
 	} else {
 		$hostname = $dyndns['host'];
 	}
-	$filename = "{$g['conf_path']}/dyndns_{$dyndns['interface']}{$dyndns['type']}" . escapeshellarg($hostname) . "{$dyndns['id']}.cache";
-	$filename_v6 = "{$g['conf_path']}/dyndns_{$dyndns['interface']}{$dyndns['type']}" . escapeshellarg($hostname) . "{$dyndns['id']}_v6.cache";
+	$cache_file_name = "{$g['conf_path']}/dyndns_" . hash('xxh3', "{$dyndns['interface']}|{$dyndns['type']}|{$hostname}|{$dyndns['id']}");
+	$filename = "{$cache_file_name}.cache";
+	$filename_v6 = "{$cache_file_name}_v6.cache";
 	if (file_exists($filename)) {
 		$ipaddr = dyndnsCheckIP($dyndns['interface'], array_get_path($dyndns, 'check_ip_mode'), AF_INET);
 		$cached_ip_s = explode("|", file_get_contents($filename));

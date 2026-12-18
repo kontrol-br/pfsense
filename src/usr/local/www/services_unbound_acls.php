@@ -33,6 +33,15 @@ require_once("guiconfig.inc");
 require_once("pfsense-utils.inc");
 require_once("unbound.inc");
 
+$acl_actions = [
+	'allow' => gettext('Allow'),
+	'deny' => gettext('Deny'),
+	'refuse' => gettext('Refuse'),
+	'allow snoop' => gettext('Allow Snoop'),
+	'deny nonlocal' => gettext('Deny Nonlocal'),
+	'refuse nonlocal' => gettext('Refuse Nonlocal')
+];
+
 $id = $_REQUEST['id'];
 
 if (isset($_POST['aclid'])) {
@@ -89,6 +98,12 @@ if ($_POST['save']) {
 	$pconfig = $_POST;
 	$deleting = false;
 
+	if (preg_match('(\r|\n|\t)', $pconfig['aclname']) === 1) {
+		$input_errors[] = gettext("Invalid content in ACL Name.");
+	}
+	if (!array_key_exists($pconfig['aclaction'], $acl_actions)) {
+		$input_errors[] = gettext("Invalid ACL Action.");
+	}
 	// input validation - only allow 50 entries in a single ACL
 	for ($x = 0; $x < 50; $x++) {
 		if (isset($pconfig["acl_network{$x}"])) {
@@ -213,7 +228,7 @@ if ($act == "new" || $act == "edit") {
 		'aclaction',
 		'*Action',
 		strtolower($pconfig['aclaction']),
-		array('allow' => gettext('Allow'), 'deny' => gettext('Deny'), 'refuse' => gettext('Refuse'), 'allow snoop' => gettext('Allow Snoop'), 'deny nonlocal' => gettext('Deny Nonlocal'), 'refuse nonlocal' => gettext('Refuse Nonlocal'))
+		$acl_actions
 	))->setHelp($actionHelp);
 
 	$section->addInput(new Form_Input(

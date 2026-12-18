@@ -94,11 +94,16 @@ if ($_REQUEST['getdyndnsstatus']) {
 			echo "|";
 		}
 
-		$hostname = get_dyndns_hostname_text($dyndns);
-		$filename = "{$g['conf_path']}/dyndns_{$dyndns['interface']}{$dyndns['type']}" . escapeshellarg($hostname) . "{$dyndns['id']}.cache";
+		if ($dyndns['type'] == '_rfc2136_') {
+			$cache_file_name = 'dyndns_rfc2136_' . hash('xxh3', "{$dyndns['interface']}|{$dyndns['host']}|{$dyndns['server']}");
+		} else {
+			$hostname = get_dyndns_hostname_text($dyndns);
+			$cache_file_name = 'dyndns_' . hash('xxh3', "{$dyndns['interface']}|{$dyndns['type']}|{$hostname}|{$dyndns['id']}");
+		}
+		$filename = "{$g['conf_path']}/{$cache_file_name}.cache";
 		$address_family = AF_INET;
 		if (!file_exists($filename)) {
-			$filename = "{$g['conf_path']}/dyndns_{$dyndns['interface']}{$dyndns['type']}" . escapeshellarg($hostname) . "{$dyndns['id']}_v6.cache";
+			$filename = "{$g['conf_path']}/{$cache_file_name}_v6.cache";
 			$address_family = AF_INET6;
 			if (!file_exists($filename)) {
 				print('N/A ' . date("H:i:s"));
@@ -263,10 +268,10 @@ if (!function_exists('get_dyndns_service_text')) {
 ?>
 							<td><?=htmlspecialchars(get_dyndns_service_text($dyndns['descr']));?></td>
 							<?php else:?>
-							<td><?=get_dyndns_service_text($dyndns['type'])?></td>
+							<td><?=htmlspecialchars(get_dyndns_service_text($dyndns['type']))?></td>
 							<?php endif;?>
-							<td><?=get_dyndns_hostname_text($dyndns)?></td>
-							<td class="col-sm-2"><input id="show[]" name ="show[]" value="<?=get_dyndnsent_key($dyndns)?>" type="checkbox" <?=(!in_array(get_dyndnsent_key($dyndns), $skipdyndns) ? 'checked':'')?>></td>
+							<td><?=htmlspecialchars(get_dyndns_hostname_text($dyndns))?></td>
+							<td class="col-sm-2"><input id="show[]" name ="show[]" value="<?=htmlspecialchars(get_dyndnsent_key($dyndns))?>" type="checkbox" <?=(!in_array(get_dyndnsent_key($dyndns), $skipdyndns) ? 'checked':'')?>></td>
 						</tr>
 <?php
 				endforeach;

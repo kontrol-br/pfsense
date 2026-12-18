@@ -109,14 +109,6 @@ if (!$pconfig['timeservers']) {
 $changedesc = gettext("System") . ": ";
 $changecount = 0;
 
-function is_timezone($elt) {
-	return !preg_match("/\/$/", $elt);
-}
-
-if ($pconfig['timezone'] <> $_POST['timezone']) {
-	filter_pflog_start();
-}
-
 $timezonelist = system_get_timezone_list();
 $timezonedesc = $timezonelist;
 
@@ -191,6 +183,10 @@ if ($_POST) {
 	}
 	if ($_POST['domain'] && (!is_domain($_POST['domain'], false, false))) {
 		$input_errors[] = gettext("The domain may only contain the characters a-z, 0-9, '-' and '.', and it cannot start with '.' or '-'.");
+	}
+	if ($_POST['timezone'] &&
+	    !in_array($_POST['timezone'], $timezonelist)) {
+		$input_errors[] = gettext("Invalid Time Zone");
 	}
 	validate_webguicss_field($input_errors, $_POST['webguicss']);
 	validate_webguifixedmenu_field($input_errors, $_POST['webguifixedmenu']);
@@ -288,6 +284,10 @@ if ($_POST) {
 		update_if_changed("timezone", $system_config['timezone'], $_POST['timezone']);
 		update_if_changed("NTP servers", $system_config['timeservers'], strtolower($_POST['timeservers']));
 		config_set_path('system', $system_config);
+
+		if ($system_config['timezone'] != $_POST['timezone']) {
+			filter_pflog_start();
+		}
 
 		if ($_POST['language'] && $_POST['language'] != config_get_path('system/language')) {
 			config_set_path('system/language', $_POST['language']);

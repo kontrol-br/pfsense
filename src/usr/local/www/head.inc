@@ -268,7 +268,7 @@ if ($user_settings['customsettings'] && isAllowedPage("system_user_settings.php"
 $system_menu = msort(array_merge($system_menu, return_ext_menu("System")), 0);
 
 /* ensure Logout is the last item in the menu */
-$system_menu[] = array(gettext("Logout") . " (" . $_SESSION['Username'] . ")", "/index.php?logout");
+$system_menu[] = array(gettext("Logout") . " (" . htmlspecialchars($_SESSION['Username']) . ")", "/index.php?logout");
 
 // Interfaces
 // NOTE:
@@ -547,7 +547,7 @@ if (are_notices_pending()) {
 				?>
 					<li class="dropdown">
 						<a href="/index.php?logout" usepost>
-							<i class="fa-solid fa-right-from-bracket" title="<?=gettext("Logout") . " (" . $_SESSION['Username'] . "@" . htmlspecialchars($system_url) . ")"?>"></i>
+							<i class="fa-solid fa-right-from-bracket" title="<?=gettext("Logout") . " (" . htmlspecialchars($_SESSION['Username']) . "@" . htmlspecialchars($system_url) . ")"?>"></i>
 						</a>
 					</li>
 			</ul>

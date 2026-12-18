@@ -144,7 +144,7 @@ if ($islocal &&
 
 	$section->addInput(new Form_StaticText(
 		'Username',
-		$_SESSION['Username']
+		htmlspecialchars($_SESSION['Username'])
 	));
 
 	$section->addInput(new Form_Input(

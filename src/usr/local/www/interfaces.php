@@ -714,6 +714,10 @@ if ($_POST['apply']) {
 			    (strtolower($_POST['dhcp6-ia-pd-len']) == 'none')) {
 				$input_errors[] = gettext('DHCPv6 Prefix Delegation size must be provided when Send IPv6 prefix hint flag is checked');
 			}
+			if (!empty($_POST['adv_dhcp6_interface_statement_script']) &&
+			    !file_exists($_POST['adv_dhcp6_interface_statement_script'])) {
+				$input_errors[] = gettext('DHCPv6 advanced script file does not exist.');
+			}
 			if (!empty($_POST['adv_dhcp6_id_assoc_statement_address_id']) &&
 			    !is_numericint($_POST['adv_dhcp6_id_assoc_statement_address_id'])) {
 				$input_errors[] = gettext('DHCPv6 advanced id-assoc na ID value must be empty or an integer.');
@@ -874,6 +878,10 @@ if ($_POST['apply']) {
 	    !is_numeric($_POST['subnetv6']))) {
 		$input_errors[] = gettext("A valid subnet bit count must be specified.");
 	}
+	if (($_POST['dhcphostname'] &&
+	    !is_hostname($_POST['dhcphostname']))) {
+		$input_errors[] = gettext("A valid DHCP client hostname must be specified.");
+	}
 	if (($_POST['alias-address'] &&
 	    !is_ipaddrv4($_POST['alias-address']))) {
 		$input_errors[] = gettext("A valid alias IP address must be specified.");
@@ -923,6 +931,10 @@ if ($_POST['apply']) {
 	if ($_POST['hostuniq'] &&
 	    !preg_match('/^[a-zA-Z0-9]+$/i', $_POST['hostuniq'])) {
 		$input_errors[] = gettext("The Host-Uniq value can only be hexadecimal or letters and numbers.");
+	}
+	if (($_POST['ptpid'] != "") &&
+	    !is_numericint($_POST['ptpid'])) {
+		$input_errors[] = gettext("Invalid internal PPP interface ID.");
 	}
 	if (($_POST['pppoe_idletimeout'] != "") &&
 	   !is_numericint($_POST['pppoe_idletimeout'])) {

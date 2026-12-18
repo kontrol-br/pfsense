@@ -39,6 +39,19 @@ require_once("guiconfig.inc");
 
 //igmpproxy_sort();
 
+$interfaces = [];
+$if_config = config_get_path('interfaces', []);
+foreach (get_configured_interface_with_descr() as $ifnam => $ifdescr) {
+	if (!empty($if_config[$ifnam]['ipaddr'])) {
+		$interfaces[$ifnam] = $ifdescr;
+	}
+}
+
+$proxytypes = [
+	'upstream' => gettext('Upstream Interface'),
+	'downstream' => gettext('Downstream Interface')
+];
+
 if (is_numericint($_REQUEST['id'])) {
 	$id = $_REQUEST['id'];
 }
@@ -56,13 +69,23 @@ if ($_POST['save']) {
 	unset($input_errors);
 	$pconfig = $_POST;
 
+	if (!array_key_exists($_POST['ifname'], $interfaces)) {
+		$input_errors[] = gettext("Invalid Interface selection.");
+	}
+
+	if (!array_key_exists($_POST['type'], $proxytypes)) {
+		$input_errors[] = gettext("Invalid Type.");
+	}
+
 	if ($_POST['type'] == "upstream") {
 		foreach (config_get_path('igmpproxy/igmpentry', []) as $pid => $proxyentry) {
-			if (isset($id) && $id == $pid) {
+			/* Don't check if editing the existing upstream entry */
+			if (isset($id) &&
+			    ($id == $pid)) {
 				continue;
 			}
-
-			if ($proxyentry['type'] == "upstream" && $proxyentry['ifname'] != $_POST['interface']) {
+			/* Look for any existing upstream interface */
+			if (($proxyentry['type'] == "upstream")) {
 				$input_errors[] = gettext("Only one 'upstream' interface can be configured.");
 			}
 		}
@@ -71,7 +94,7 @@ if ($_POST['save']) {
 	if (!empty($_POST['threshold']) && (!is_numeric($_POST['threshold']) ||
 	    ($_POST['threshold'] < -1) || ($_POST['threshold'] > 256))) {
 		$input_errors[] = gettext("Threshold value should be between -1 and 256.");
-	} 
+	}
 
 	$igmpentry = array();
 	$igmpentry['ifname'] = $_POST['ifname'];
@@ -149,21 +172,11 @@ $form = new Form;
 
 $section = new Form_Section('IGMP Proxy Edit');
 
-$optionlist = array();
-$iflist = get_configured_interface_with_descr();
-
-$if_config = config_get_path('interfaces', []);
-foreach ($iflist as $ifnam => $ifdescr) {
-	if (!empty($if_config[$ifnam]['ipaddr'])) {
-		$optionlist[$ifnam] = $ifdescr;
-	}
-}
-
 $section->addInput(new Form_Select(
 	'ifname',
 	'*Interface',
 	$pconfig['ifname'],
-	$optionlist
+	$interfaces
 ));
 
 $section->addInput(new Form_Input(
@@ -177,7 +190,7 @@ $section->addInput(new Form_Select(
 	'type',
 	'*Type',
 	$pconfig['type'],
-	['upstream' => gettext('Upstream Interface'), 'downstream' => gettext('Downstream Interface')]
+	$proxytypes
 ))->setHelp('The upstream network interface is the outgoing interface which is responsible for communicating to available multicast data sources. ' .
 			'There can only be one upstream interface.%1$s' .
 			'Downstream network interfaces are the distribution	interfaces to the destination networks, where multicast clients can join groups and '.

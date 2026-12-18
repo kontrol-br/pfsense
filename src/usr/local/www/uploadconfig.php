@@ -30,6 +30,7 @@
 ##|*IDENT=page-hidden-uploadconfiguration
 ##|*NAME=Hidden: Upload Configuration
 ##|*DESCR=Allow access to the 'Hidden: Upload Configuration' page.
+##|*WARN=standard-warning-root
 ##|*MATCH=uploadconfig.php*
 ##|-PRIV
 

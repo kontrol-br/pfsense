@@ -120,6 +120,24 @@ function doAdvancedAdminPOST($post, $json = false) {
 		}
 	}
 
+	if ($post['sshguard_threshold']) {
+		if (!is_numericint($post['sshguard_threshold'])) {
+			$input_errors[] = gettext("The specified Login Protection Threshold is invalid.");
+		}
+	}
+
+	if ($post['sshguard_blocktime']) {
+		if (!is_numericint($post['sshguard_blocktime'])) {
+			$input_errors[] = gettext("The specified Login Protection Blocktime is invalid.");
+		}
+	}
+
+	if ($post['sshguard_detection_time']) {
+		if (!is_numericint($post['sshguard_detection_time'])) {
+			$input_errors[] = gettext("The specified Login Protection Detection time is invalid.");
+		}
+	}
+
 	if ($json) {
 		$pconfig['sshguard_whitelist'] = $post['sshguard_whitelist'];
 	} else {

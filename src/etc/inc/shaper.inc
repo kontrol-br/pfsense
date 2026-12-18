@@ -85,7 +85,7 @@ function getSchedulers() {
 		),
 		"fq_codel" => array(
 			"name" => "FQ_CODEL",
-			"parameter_format" => "type fq_codel target %sms interval %sms quantum %s limit %s flows %s",
+			"parameter_format" => "type fq_codel target %hms interval %hms quantum %h limit %h flows %h",
 			"description" => "CoDel is a novel \"no knobs\", \"just works\", \"handles variable bandwidth and RTT\", and simple AQM algorithm."
 							. " As a scheduler, FQ_CODEL implements several flows (defined below), each having their own CoDel AQM.",
 			"parameters" => array(
@@ -99,7 +99,7 @@ function getSchedulers() {
 		),
 		"fq_pie" => array(
 			"name" => "FQ_PIE",
-			"parameter_format" => "type fq_pie target %sms tupdate %sms alpha %s beta %s max_burst %s max_ecnth %s quantum %s limit %s flows %s",
+			"parameter_format" => "type fq_pie target %hms tupdate %hms alpha %h beta %h max_burst %h max_ecnth %h quantum %h limit %h flows %h",
 			"description" => "Fair Queue Proportional Integral controller Enhanced AQM (FQ_PIE) is similar to FQ_CODEL but uses a slightly different algorithm.",
 			"parameters" => array(
 				"target" => array("name" => "Target Delay (ms)", "type" => "number", "default" => intval(get_single_sysctl("net.inet.ip.dummynet.fqpie.target")) / 1000),
@@ -133,7 +133,7 @@ function getAQMs() {
 		"codel" => array(
 			"name" => "CoDel",
 			"description" => "CoDel is a novel \"no knobs\", \"just works\", \"handles variable bandwidth and RTT\", and simple AQM algorithm.",
-			"parameter_format" => "codel target %sms interval %sms",
+			"parameter_format" => "codel target %hms interval %hms",
 			"parameters" => array(
 				"target" => array("name" => "Target Delay (ms)", "type" => "number", "default" => intval(get_single_sysctl("net.inet.ip.dummynet.codel.target")) / 1000),
 				"interval" => array("name" => "Interval (ms)", "type" => "number", "default" => intval(get_single_sysctl("net.inet.ip.dummynet.codel.interval")) / 1000),
@@ -143,7 +143,7 @@ function getAQMs() {
 		"pie" => array(
 			"name" => "PIE",
 			"description" => "Proportional Integral controller Enhanced AQM (PIE) is similar to CoDel but uses a slightly different algorithm.",
-			"parameter_format" => "pie target %sms tupdate %sms alpha %s beta %s max_burst %s max_ecnth %s",
+			"parameter_format" => "pie target %hms tupdate %hms alpha %h beta %h max_burst %h max_ecnth %h",
 			"parameters" => array(
 				"target" => array("name" => "Target Delay (ms)", "type" => "number", "default" => intval(get_single_sysctl("net.inet.ip.dummynet.fqpie.target")) / 1000),
 				"tupdate" => array("name" => "Interval (ms)", "type" => "number", "default" => intval(get_single_sysctl("net.inet.ip.dummynet.fqpie.tupdate")) / 1000),
@@ -161,7 +161,7 @@ function getAQMs() {
 		"red" => array(
 			"name" => "Random Early Detection (RED)",
 			"description" => "Random Early Detection (RED) drops packets based on probability, which increases as the queue increases in size.",
-			"parameter_format" => "red %s/%s/%s/%s",
+			"parameter_format" => "red %h/%h/%h/%h",
 			"parameters" => array(
 				"w_q" => array("name" => "w_q", "type" => "number", "default" => 1),
 				"min_th" => array("name" => "min_th", "type" => "number", "default" => 0),
@@ -173,7 +173,7 @@ function getAQMs() {
 		"gred" => array(
 			"name" => "Gentle Random Early Detection (GRED)",
 			"description" => "Gentle Random Early Detection (GRED) drops packets based on probability, which increases as the queue increases in size.",
-			"parameter_format" => "gred %s/%s/%s/%s",
+			"parameter_format" => "gred %h/%h/%h/%h",
 			"parameters" => array(
 				"w_q" => array("name" => "w_q", "type" => "number", "default" => 1),
 				"min_th" => array("name" => "min_th", "type" => "number", "default" => 0),
@@ -1590,11 +1590,11 @@ class priq_queue {
 			}
 			if (is_array($parent->queues)) {
 				foreach ($parent->queues as $q) {
-					if (($data['newname'] == $q->GetQname()) && ($data['name'] != $data['newname'])) { 
+					if (($data['newname'] == $q->GetQname()) && ($data['name'] != $data['newname'])) {
 						$input_errors[] = gettext("A queue with the same name already exists.");
 					}
 					if (in_array($parent->GetScheduler(), array('FAIRQ','PRIQ')) &&
-					    ($data['priority'] == $q->GetQpriority()) && ($data['name'] != $q->GetQname())) { 
+					    ($data['priority'] == $q->GetQpriority()) && ($data['name'] != $q->GetQname())) {
 						$input_errors[] = sprintf(gettext("The priority %d is already used by queue %s."),
 								$data['priority'], $q->GetQname());
 					}
@@ -3615,10 +3615,10 @@ class dummynet_class {
 		$this->buckets = $buckets;
 	}
 	function SetNumber($number) {
-		$this->qnumber = $number;
+		$this->qnumber = intval($number);
 	}
 	function GetNumber() {
-		return $this->qnumber;
+		return intval($this->qnumber);
 	}
 	function GetPlr() {
 		return $this->plr;
@@ -3647,6 +3647,11 @@ class dummynet_class {
 	}
 
 	function validate_input($data, &$input_errors) {
+		if ($data['number'] &&
+		    (!is_numericint($data['number']) ||
+		    ($data['number'] <= 0))) {
+			$input_errors[] = gettext("Limiter number must be a positive integer.");
+		}
 		if ($data['plr'] && (!is_numeric($data['plr']) ||
 		    ($data['plr'] < 0) || ($data['plr'] > 1))) {
 			$input_errors[] = gettext("Packet Loss Rate must be a value between 0 and 1.");
@@ -3817,8 +3822,8 @@ class dnpipe_class extends dummynet_class {
 			$q->delete_queue();
 		}
 		shaper_dn_config_del($this->GetLink());
-		mwexec("/sbin/dnctl pipe delete " . $this->GetNumber());
-		mwexec("/sbin/dnctl sched delete " . $this->GetNumber());
+		mwexec("/sbin/dnctl pipe delete " . escapeshellarg($this->GetNumber()));
+		mwexec("/sbin/dnctl sched delete " . escapeshellarg($this->GetNumber()));
 	}
 	function GetBandwidth() {
 		return $this->qbandwidth;
@@ -3936,15 +3941,38 @@ class dnpipe_class extends dummynet_class {
 		}
 
 		/* Limiter patch */
-		$selectedScheduler = getSchedulers()[$data['sched']];
-		if (!$selectedScheduler) {
-			$input_errors[] = gettext("Selected scheduler not recognized.");
-		}
 		$selectedAqm = getAQMs()[$data['aqm']];
 		if (!empty($data['aqm']) && !$selectedAqm) {
 			$input_errors[] = gettext("Selected AQM not recognized.");
+		} else {
+			/* AQM Parameter validation */
+			foreach ($this->GetAQMParameters() as $an => $ad) {
+				if (array_key_exists($an, $selectedAqm['parameters'])) {
+					if ($data['param_' . $data['aqm'] . '_' . $an] &&
+					    str_contains($selectedAqm['parameters'][$an]['type'], 'number') &&
+					    (!is_numeric($data['param_' . $data['aqm'] . '_' . $an]))) {
+						$input_errors[] = sprintf(gettext("%s must be a number."), $selectedAqm['parameters'][$an]['name']);
+					}
+				}
+			}
+		}
+		$selectedScheduler = getSchedulers()[$data['sched']];
+		if (!$selectedScheduler) {
+			$input_errors[] = gettext("Selected scheduler not recognized.");
+		} else {
+			/* Scheduler validation */
+			foreach ($this->GetSchedulerParameters() as $an => $ad) {
+				if (array_key_exists($an, $selectedScheduler['parameters'])) {
+					if ($data['param_' . $data['sched'] . '_' . $an] &&
+					    str_contains($selectedScheduler['parameters'][$an]['type'], 'number') &&
+					    (!is_numeric($data['param_' . $data['sched'] . '_' . $an]))) {
+						$input_errors[] = sprintf(gettext("%s must be a number."), $selectedScheduler['parameters'][$an]['name']);
+					}
+				}
+			}
 		}
 		/* End limiter patch */
+
 	}
 
 	function ReadConfig(&$q) {
@@ -4732,7 +4760,7 @@ class dnqueue_class extends dummynet_class {
 	function delete_queue() {
 		cleanup_dnqueue_from_rules($this->GetQname());
 		shaper_dn_config_del($this->GetLink());
-		mwexec("/sbin/dnctl queue delete " . $this->GetNumber());
+		mwexec("/sbin/dnctl queue delete " . escapeshellarg($this->GetNumber()));
 	}
 
 	function validate_input($data, &$input_errors) {

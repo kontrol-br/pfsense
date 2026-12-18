@@ -40,6 +40,16 @@ function get_vlan_tag_types() {
 		'stag' => 'S-Tag (0x88A8)'
 	];
 }
+function build_parent_list() {
+	global $portlist;
+	$list = array();
+
+	foreach ($portlist as $ifn => $ifinfo) {
+		$list[$ifn] = $ifn . ' (' . $ifinfo['mac'] . ')';
+	}
+
+	return($list);
+}
 
 $portlist = get_interface_list();
 $lagglist = get_lagg_interface_list();
@@ -106,6 +116,10 @@ if ($_POST['save']) {
 		$input_errors = array(gettext("Insufficient privileges to make the requested change (read only)."));
 	}
 
+	if (!array_key_exists($_POST['if'], build_parent_list())) {
+		$input_errors[] = gettext("Invalid Parent Interface.");
+	}
+
 	if (!array_key_exists($_POST['tag_type'], get_vlan_tag_types())) {
 		$input_errors[] = gettext("The selected VLAN Tag Type is invalid.");
 	}
@@ -130,15 +144,6 @@ if ($_POST['save']) {
 				$input_errors[] = gettext("A normal VLAN exists with this tag please remove it to use this tag for QinQ first level.");
 			}
 		}
-	}
-
-	$qinqentry = array();
-	$qinqentry['if'] = $_POST['if'];
-	$qinqentry['tag_type'] = $_POST['tag_type'];
-	$qinqentry['tag'] = $_POST['tag'];
-
-	if ($_POST['autogroup'] == "yes") {
-		$qinqentry['autogroup'] = true;
 	}
 
 	$tag_min = 1;
@@ -196,6 +201,15 @@ if ($_POST['save']) {
 	}
 
 	if (!$input_errors) {
+		$qinqentry = array();
+		$qinqentry['if'] = $_POST['if'];
+		$qinqentry['tag_type'] = $_POST['tag_type'];
+		$qinqentry['tag'] = $_POST['tag'];
+
+		if ($_POST['autogroup'] == "yes") {
+			$qinqentry['autogroup'] = true;
+		}
+
 		$qinqentry['members'] = $members;
 		$qinqentry['descr'] = $_POST['descr'];
 		$qinqentry['vlanif'] = vlan_interface($_POST);
@@ -209,7 +223,7 @@ if ($_POST['save']) {
 			if ((count($delmembers) > 0) || (count($addmembers) > 0)) {
 				$parent = $qinqentry['vlanif'];
 				foreach ($delmembers as $tag) {
-					exec("/sbin/ifconfig {$parent}.{$tag} destroy");
+					exec("/sbin/ifconfig " . escapeshellarg("{$parent}.{$tag}") . " destroy");
 				}
 
 				foreach ($addmembers as $member) {
@@ -259,18 +273,6 @@ if ($_POST['save']) {
 		$pconfig['tag'] = $_POST['tag'];
 		$pconfig['members'] = $posted_members;
 	}
-}
-
-function build_parent_list() {
-	global $portlist;
-
-	$list = array();
-
-	foreach ($portlist as $ifn => $ifinfo) {
-		$list[$ifn] = $ifn . ' (' . $ifinfo['mac'] . ')';
-	}
-
-	return($list);
 }
 
 include("head.inc");

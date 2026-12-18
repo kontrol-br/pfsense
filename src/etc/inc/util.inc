@@ -1417,6 +1417,10 @@ function is_ipaddrv6($ipaddr) {
 	}
 	if (strstr($ipaddr, "%") && is_linklocal($ipaddr)) {
 		$tmpip = explode("%", $ipaddr);
+		/* Scope must match a valid interface pattern */
+		if (!preg_match('/^[a-z0-9_.-]+$/Di', $tmpip[1])) {
+			return false;
+		}
 		$ipaddr = $tmpip[0];
 	}
 	/*

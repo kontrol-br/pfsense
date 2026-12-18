@@ -203,6 +203,9 @@ if ($_POST['save'] || $_POST['force']) {
 	if (isset($_POST['maxcacheage']) && $_POST['maxcacheage'] !== "" && (!is_numericint($_POST['maxcacheage']) || (int)$_POST['maxcacheage'] < 1)) {
 		$input_errors[] = gettext("The max cache age must be an integer and greater than 0 (or empty for the default).");
 	}
+	if (($_POST['updateurl'] && !is_URL($_POST['updateurl'], true))) {
+		$input_errors[] = gettext("The Update URL is not valid.");
+	}
 
 	if (!$input_errors) {
 		$dyndns = array();

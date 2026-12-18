@@ -107,7 +107,7 @@ if [ "${script_type}" = "client-disconnect" ]; then
 			log_session "LOG_WARNING" "Timeout while waiting for lockfile"
 		else
 			/usr/bin/touch "${lockfile}"
-			eval "/sbin/pfctl -a '${anchorname}' -F rules"
+			/sbin/pfctl -a "${anchorname}" -F rules
 			/bin/rm "${lockfile}"
 
 			/bin/rm "${rulesfile}"
@@ -196,13 +196,13 @@ elif [ "${script_type}" = "client-connect" ]; then
 				session=$(/bin/echo "${anchor}" | /usr/bin/sed -r -e 's/.+'"${dev}_${username}"'/'"${dev}_\'${username}\'"'/')
 				# if no active session exists for the anchor, remove it from pf
 				if ! (/bin/echo "${active_sessions}" | /usr/bin/grep -q "${session}"); then
-					eval "/sbin/pfctl -a '${anchor}' -F rules"
+					/sbin/pfctl -a "${anchor}" -F rules
 				fi
 			done
 
 			if [ -f "${rulesfile}" ]; then
 				/bin/echo "$(/usr/bin/sed -e "s/{clientip}/${ifconfig_pool_remote_ip}/g;s/{clientipv6}/${ifconfig_pool_remote_ip6}/g" "${rulesfile}")" > "${rulesfile}"
-				eval "/sbin/pfctl -a '${anchorname}' -f '${rulesfile}'"
+				/sbin/pfctl -a "${anchorname}" -f "${rulesfile}"
 			fi
 
 			/bin/rm "${lockfile}"

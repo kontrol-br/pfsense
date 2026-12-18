@@ -59,8 +59,25 @@ function cmp_page_matches($page, & $matches, $fullwc = true) {
 		/* Tried to query a path that does not exist */
 		return false;
 	}
-	$page = str_replace(g_get('www_path') . '/', '', $file);
-	$page .= (!empty($query)) ? "?{$query}" : "";
+
+	$file = str_replace(g_get('www_path') . '/', '', $file);
+
+	/* Rebuild query string to filter out duplicate parameters.
+	/* https://redmine.pfsense.org/issues/17189 */
+	if (!empty($query)) {
+		try {
+			parse_str(parse_url($page, PHP_URL_QUERY), $queryparams);
+			if (!empty($queryparams)) {
+				$query = "?" . http_build_query($queryparams);
+			}
+		} catch (Exception $e) {
+			/* If the parse failed, the content wasn't valid. */
+			$query = "";
+		}
+	}
+
+	/* Reassemble page for matching */
+	$page = $file . $query;
 
 	/* look for a match */
 	foreach ($matches as $match) {

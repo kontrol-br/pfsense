@@ -115,7 +115,8 @@ if ($_POST['save']) {
 		$input_errors[] = gettext("The VLAN Priority must be an integer between 0 and 7.");
  	}
 
-	if (!does_interface_exist($_POST['if'])) {
+	if (!does_interface_exist($_POST['if']) ||
+	    !array_key_exists($_POST['if'], $portlist)) {
 		$input_errors[] = gettext("Interface supplied as parent is invalid");
 	}
 

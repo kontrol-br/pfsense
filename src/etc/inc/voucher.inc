@@ -132,7 +132,8 @@ function voucher_expire($voucher_received, $carp_loop = false) {
 				captiveportal_syslog("{$voucher} ({$roll}/{$nr}) forced to expire");
 
 				/* Check if this voucher has any active sessions */
-				$cpentry = captiveportal_read_db("WHERE username = '{$voucher}'");
+				$voucher_esc = SQLite3::escapeString($voucher);
+				$cpentry = captiveportal_read_db("WHERE username = '{$voucher_esc}'");
 				if (!empty($cpentry) && !empty($cpentry[0])) {
 					if (empty($cpzoneid) && !empty(config_get_path("captiveportal/{$cpzone}"))) {
 						$cpzoneid = config_get_path("captiveportal/{$cpzone}/zoneid");

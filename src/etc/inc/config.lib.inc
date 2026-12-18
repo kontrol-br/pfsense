@@ -741,6 +741,22 @@ function reset_factory_defaults($lock = false, $reboot_required = true) {
 }
 
 function config_restore(string $path, string $descr): bool {
+	if (!empty($_SERVER['REMOTE_ADDR'])) {
+		@phpsession_begin();
+		if (!empty($_SESSION['Username']) && ($_SESSION['Username'] != "admin")) {
+			$user = getUserEntry($_SESSION['Username']);
+			$user = $user['item'];
+			if (is_array($user) && userHasPrivilege($user, "user-config-readonly")) {
+				logger(LOG_EMERG, localize_text("Restore config permission denied by the 'User - Config: Deny Config Write' permission for user '%s'.", get_config_user()), LOG_PREFIX_CONFIG, LOG_AUTHPRIV);
+				phpsession_end(true);
+				return false;
+			}
+		}
+		if (!isset($argc)) {
+			phpsession_end(true);
+		}
+	}
+
 	if (!file_exists($path) || !backup_config()) {
 		return false;
 	}
@@ -766,6 +782,22 @@ function config_restore(string $path, string $descr): bool {
 
 function config_install($conffile) {
 	global $g;
+
+	if (!empty($_SERVER['REMOTE_ADDR'])) {
+		@phpsession_begin();
+		if (!empty($_SESSION['Username']) && ($_SESSION['Username'] != "admin")) {
+			$user = getUserEntry($_SESSION['Username']);
+			$user = $user['item'];
+			if (is_array($user) && userHasPrivilege($user, "user-config-readonly")) {
+				logger(LOG_EMERG, localize_text("Install config permission denied by the 'User - Config: Deny Config Write' permission for user '%s'.", get_config_user()), LOG_PREFIX_CONFIG, LOG_AUTHPRIV);
+				phpsession_end(true);
+				return 1;
+			}
+		}
+		if (!isset($argc)) {
+			phpsession_end(true);
+		}
+	}
 
 	if (!file_exists($conffile)) {
 		return 1;

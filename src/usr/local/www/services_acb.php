@@ -25,6 +25,7 @@
 ##|*IDENT=page-services-acb
 ##|*NAME=Services: Auto Config Backup: Restore
 ##|*DESCR=Restore from auto config backup.
+##|*WARN=standard-warning-root
 ##|*MATCH=services_acb.php*
 ##|-PRIV
 

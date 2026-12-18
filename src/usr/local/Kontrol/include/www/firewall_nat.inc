@@ -872,7 +872,9 @@ function reorderNATrules($post, $json = false) {
 		$idx = 0;
 
 		foreach ($post['separator'] as $separator) {
-			$new_separator['sep' . $idx++] = $separator;
+			if (in_array($separator['color'], ['bg-info', 'bg-danger', 'bg-success', 'bg-warning'])) {
+				$new_separator['sep' . $idx++] = $separator;
+			}
 		}
 
 		if ($a_separators !== $new_separator) {

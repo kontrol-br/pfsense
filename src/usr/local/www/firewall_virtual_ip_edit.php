@@ -82,27 +82,6 @@ $pgtitle = array(gettext("Firewall"), gettext("Virtual IPs"), gettext("Edit"));
 $pglinks = array("", "firewall_virtual_ip.php", "@self");
 include("head.inc");
 
-function build_if_list() {
-	$interfaces = get_configured_interface_with_descr(true);
-	$carplist = get_configured_vip_list('all', VIP_CARP);
-
-	foreach ($carplist as $vipname => $address) {
-		$interfaces[$vipname] = $address;
-		$interfaces[$vipname] .= " (";
-		if (get_vip_descr($address)) {
-			$interfaces[$vipname] .= get_vip_descr($address);
-		} else {
-			$vip = get_configured_vip($vipname);
-			$interfaces[$vipname] .= "vhid: {$vip['vhid']}";
-		}
-		$interfaces[$vipname] .= ")";
-	}
-
-	$interfaces['lo0'] = 'Localhost';
-
-	return($interfaces);
-}
-
 if ($input_errors) {
 	print_input_errors($input_errors);
 }
@@ -151,7 +130,7 @@ $section->addInput(new Form_Select(
 	'interface',
 	'*Interface',
 	$pconfig['interface'],
-	build_if_list()
+	build_vip_if_list()
 ));
 
 $section->addInput(new Form_Select(

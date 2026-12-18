@@ -25,6 +25,7 @@
 ##|*IDENT=page-pfsensewizardsubsystem
 ##|*NAME=Wizard Subsystem
 ##|*DESCR=Allow access to the Wizard Subsystem (e.g. Setup Wizard, OpenVPN Wizard).
+##|*WARN=standard-warning-root
 ##|*MATCH=wizard.php*
 ##|-PRIV
 
@@ -406,10 +407,6 @@ function fixup_string($string) {
 	}
 	// fixup #4: fix'r'up here.
 	return $newstring;
-}
-
-function is_timezone($elt) {
-	return !preg_match("/\/$/", $elt);
 }
 
 if ($title == "Reload in progress") {

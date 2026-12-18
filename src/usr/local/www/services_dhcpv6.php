@@ -454,11 +454,20 @@ if (isset($_POST['apply'])) {
 
 	/* validate custom config */
 	if (dhcp_is_backend('kea')) {
-		if (!empty($_POST['custom_kea_config'])) {
-			$json = json_decode($_POST['custom_kea_config'], true);
-			if (!is_array($json) || (json_last_error() !== JSON_ERROR_NONE)) {
-				$input_errors[] = gettext('Custom configuration is not a well formed JSON object.');
+		if (dhcp_can_edit_custom_config(true)) {
+			if (!empty($_POST['custom_kea_config'])) {
+				$json = json_decode($_POST['custom_kea_config'], true);
+				if (!is_array($json) || (json_last_error() !== JSON_ERROR_NONE)) {
+					$input_errors[] = gettext('Custom configuration is not a well formed JSON object.');
+				}
 			}
+		} else {
+			$stored_custom = base64_decode(array_get_path($dhcpdconf, 'custom_kea_config', ''));
+			if (isset($_POST['custom_kea_config']) && ($_POST['custom_kea_config'] !== $stored_custom)) {
+				$input_errors[] = gettext('This user does not have sufficient privileges to edit the Custom Configuration field.');
+			}
+			/* show the stored value, not the submitted one */
+			$pconfig['custom_kea_config'] = $stored_custom;
 		}
 	}
 
@@ -581,7 +590,7 @@ if (isset($_POST['apply'])) {
 
 		$dhcpdconf['numberoptions'] = $numberoptions;
 
-		if (dhcp_is_backend('kea')) {
+		if (dhcp_is_backend('kea') && dhcp_can_edit_custom_config(true)) {
 			$dhcpdconf['custom_kea_config'] = base64_encode($_POST['custom_kea_config']);
 		}
 
@@ -897,7 +906,7 @@ if (is_ipaddrv6($ifcfgip)) {
 				sprintf('%s - %s%s',
 					array_get_path($range, 'from'),
 					array_get_path($range, 'to'),
-					!empty($range['descr']) ? ' ('.$range['descr'].')' : null
+					!empty($range['descr']) ? ' ('.htmlspecialchars($range['descr']).')' : null
 				)
 			));
 			$first = false;
@@ -1422,11 +1431,15 @@ endif; /* dhcp_is_backend('kea') */
 
 if (dhcp_is_backend('kea')):
 $section = new Form_Section(gettext('Custom Configuration'));
-$section->addInput(new Form_Textarea(
+$custom_config = new Form_Textarea(
 	'custom_kea_config',
 	gettext('JSON Configuration'),
 	array_get_path($pconfig, 'custom_kea_config')
-))->setWidth(8)->setHelp(gettext('JSON to be merged into the "%1$s" section of the generated Kea DHCPv6 configuration.%2$sThe input must be a well formed JSON object and should not include the "%1$s" key itself.'), $kea_section, '<br/>');
+);
+if (!dhcp_can_edit_custom_config(true)) {
+	$custom_config->setDisabled();
+}
+$section->addInput($custom_config)->setWidth(8)->setHelp(gettext('JSON to be merged into the "%1$s" section of the generated Kea DHCPv6 configuration.%2$sThe input must be a well formed JSON object and should not include the "%1$s" key itself.'), $kea_section, '<br/>');
 $form->add($section);
 endif;	
 

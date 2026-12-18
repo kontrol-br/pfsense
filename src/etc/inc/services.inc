@@ -5449,14 +5449,9 @@ function services_dnsupdate_process($int = "", $updatehost = "", $forced = false
 				break;
 		}
 
-		$cacheFile = g_get('conf_path') .
-		    "/dyndns_{$dnsupdate['interface']}_rfc2136_" .
-		    escapeshellarg($dnsupdate['host']) .
-		    "_{$dnsupdate['server']}.cache";
-		$cacheFilev6 = g_get('conf_path') .
-		    "/dyndns_{$dnsupdate['interface']}_rfc2136_" .
-		    escapeshellarg($dnsupdate['host']) .
-		    "_{$dnsupdate['server']}_v6.cache";
+		$cache_file_name = 'dyndns_rfc2136_' . hash('xxh3', "{$dnsupdate['interface']}|{$dnsupdate['host']}|{$dnsupdate['server']}");
+		$cacheFile = g_get('conf_path') . "/{$cache_file_name}.cache";
+		$cacheFilev6 = g_get('conf_path') . "/{$cache_file_name}_v6.cache";
 		$currentTime = time();
 
 		if (!$wanip && !$wanipv6) {
