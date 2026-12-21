@@ -652,15 +652,148 @@ function curl_post_notification($url, $data = []) {
 	curl_setopt($conn, CURLOPT_FRESH_CONNECT,  true);
 	curl_setopt($conn, CURLOPT_RETURNTRANSFER, true);
 	set_curlproxy($conn);
+	curl_setopt($conn, CURLOPT_CONNECTTIMEOUT, 3);
+	curl_setopt($conn, CURLOPT_TIMEOUT, 5);
 	$curl_post_result = curl_exec($conn);
+	if ($curl_post_result === false) {
+		/* The request URL can contain a bot token. Only log the numeric error. */
+		logger(LOG_WARNING, 'Remote notification transport error ' . curl_errno($conn), LOG_PREFIX_NOTICE);
+	}
 	curl_close($conn);
 	return $curl_post_result; //json encoded
 }
 
-/* Notify via remote methods only - not via GUI. */
+/* Local, private, bounded spool. Never wait on a network operation here.
+ * The guard serializes only the local queue and worker handoff. The worker
+ * lock is checked non-blocking, including when the worker is in curl_exec. */
+function notify_spool_guard($dir) {
+	if (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir)) {
+		return false;
+	}
+	if (is_link($dir) || fileowner($dir) !== 0 || (fileperms($dir) & 0077)) {
+		return false;
+	}
+	$guard = @fopen($dir . '/guard', 'ce');
+	if ($guard && flock($guard, LOCK_EX)) {
+		return $guard;
+	}
+	return false;
+}
+
+/* Keep force/test requests synchronous. Only automatic notices are queued. */
 function notify_all_remote($msg) {
-	notify_via_smtp($msg);
-	notify_via_telegram($msg);
-	notify_via_pushover($msg);
-	notify_via_slack($msg);
+	$channels = [];
+	if (!is_platform_booting() && !config_path_enabled('notifications/smtp', 'disable') &&
+	    !empty(config_get_path('notifications/smtp/ipaddress')) &&
+	    !empty(config_get_path('notifications/smtp/notifyemailaddress'))) {
+		$channels[] = 'smtp';
+	}
+	foreach (['telegram', 'pushover', 'slack'] as $channel) {
+		if (config_path_enabled("notifications/{$channel}", 'enabled')) {
+			$channels[] = $channel;
+		}
+	}
+	if (!$channels) {
+		return;
+	}
+	$dir = g_get('varrun_path') . '/kontrol-notify';
+	try {
+		$guard = notify_spool_guard($dir);
+		if (!$guard) {
+			throw new RuntimeException();
+		}
+		$files = glob($dir . '/*.job');
+		$job = json_encode(['channels' => $channels,
+		    'message' => substr((string)$msg, 0, 16384)], JSON_INVALID_UTF8_SUBSTITUTE);
+		if ($files === false || $job === false) {
+			throw new RuntimeException();
+		}
+		/* Coalesce adjacent duplicates only. Preserve down/up/down events. */
+		if (!$files || file_get_contents(end($files)) !== $job) {
+			if (count($files) >= 64) {
+				logger(LOG_WARNING, 'Remote notification queue full, new event discarded.', LOG_PREFIX_NOTICE);
+			} else {
+				$seq = $files ? (int)basename(end($files), '.job') + 1 : 1;
+				$path = sprintf('%s/%012d.job', $dir, $seq);
+				if (@file_put_contents($dir . '/pending', $job) !== strlen($job) ||
+				    !@rename($dir . '/pending', $path)) {
+					throw new RuntimeException();
+				}
+			}
+		}
+		$worker = @fopen($dir . '/worker', 'ce');
+		if (!$worker) {
+			throw new RuntimeException();
+		}
+		if (flock($worker, LOCK_EX | LOCK_NB)) {
+			fclose($worker);
+			/* Static argv only. The message and credentials stay off the command line. */
+			exec('/usr/sbin/daemon -f /etc/rc.notify_message -Q', $output, $rc);
+			if ($rc !== 0) {
+				throw new RuntimeException();
+			}
+		}
+	} catch (Throwable $e) {
+		logger(LOG_ERR, 'Could not queue or dispatch remote notification.', LOG_PREFIX_NOTICE);
+	} finally {
+		if (isset($guard) && is_resource($guard)) {
+			fclose($guard);
+		}
+	}
+}
+
+function notify_spool_drain() {
+	$dir = g_get('varrun_path') . '/kontrol-notify';
+	$worker = @fopen($dir . '/worker', 'ce');
+	if (!$worker || !flock($worker, LOCK_EX | LOCK_NB)) {
+		return;
+	}
+	$handlers = ['telegram' => 'notify_via_telegram', 'pushover' => 'notify_via_pushover',
+	    'slack' => 'notify_via_slack', 'smtp' => 'notify_via_smtp'];
+	while (true) {
+		$guard = notify_spool_guard($dir);
+		if (!$guard) {
+			return;
+		}
+		$files = glob($dir . '/*.job');
+		if (!$files) {
+			/* Release before unlocking the guard, so a producer cannot miss us. */
+			fclose($worker);
+			fclose($guard);
+			return;
+		}
+		$path = $files[0];
+		$job = json_decode(file_get_contents($path), true);
+		$expired = time() - filemtime($path) > 900;
+		fclose($guard);
+		if (!$expired && is_string($job['message'] ?? null) && is_array($job['channels'] ?? null)) {
+			$pending = array_intersect_key($handlers, array_flip($job['channels']));
+			for ($attempt = 1; $attempt <= 3 && $pending; $attempt++) {
+				foreach ($pending as $channel => $send) {
+					try {
+						$error = $send($job['message']);
+					} catch (Throwable $e) {
+						$error = true;
+					}
+					/* SMTP already has its own queue and duplicate handling. */
+					if (empty($error) || $channel === 'smtp') {
+						unset($pending[$channel]);
+					}
+				}
+				if ($pending && $attempt < 3) {
+					sleep($attempt);
+				}
+			}
+			if ($pending) {
+				logger(LOG_WARNING, 'Remote notification failed after 3 attempts: ' .
+				    implode(', ', array_keys($pending)), LOG_PREFIX_NOTICE);
+			}
+		}
+		$guard = notify_spool_guard($dir);
+		if (!$guard || !@unlink($path)) {
+			logger(LOG_ERR, 'Could not remove processed remote notification.', LOG_PREFIX_NOTICE);
+			return;
+		}
+		fclose($guard);
+	}
 }

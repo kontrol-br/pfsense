@@ -26,7 +26,12 @@ require_once("config.inc");
 require_once("functions.inc");
 require_once("notices.inc");
 
-$arguments = getopt("em:");
+$arguments = getopt("Qem:");
+
+if (isset($arguments['Q'])) {
+	notify_spool_drain();
+	exit(0);
+}
 
 $send_email = false;
 $message = "";
