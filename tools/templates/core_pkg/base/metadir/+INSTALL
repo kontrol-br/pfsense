@@ -9,6 +9,48 @@ if [ ! -f ${PKG_ROOTDIR}/usr/local/share/%%PRODUCT_NAME%%/base.txz ]; then
 	exit 1
 fi
 
+# The EFI System Partition is not part of the base archive. In particular
+# msdosfs cannot apply tar's timestamps to its root. Only manage an existing
+# FreeBSD loader on a live amd64 UEFI system. Never provision or mount an ESP.
+esp=/boot/efi
+old_loader=
+mounted_esp=
+if [ -z "${PKG_ROOTDIR%/}" ] && mount -p | awk '$2 == "/boot/efi" && $3 == "msdosfs" { ok=1 } END { exit !ok }'; then
+	mounted_esp=yes
+	if [ "$(uname -m)" = amd64 ] && [ "$(sysctl -n machdep.bootmethod 2>/dev/null)" = UEFI ] &&
+	    [ -f /boot/loader.efi ] && [ ! -L /boot/loader.efi ]; then
+		old_loader=$(sha256 -q /boot/loader.efi) || exit 1
+	fi
+fi
+
+# Keep the previous binary on the same volume. Write and compare a temporary
+# file before renaming it, and leave custom loaders (including fallback) alone.
+sync_efi_loader() (
+	src="$1"
+	dst="$2"
+	prior="$3"
+	[ -f "$dst" ] && [ ! -L "$dst" ] || exit 0
+	cmp -s "$src" "$dst" && exit 0
+	test -n "$prior" || exit 1
+	if [ "$(sha256 -q "$dst")" != "$prior" ]; then
+		echo "===> Preserving different EFI loader $dst"
+		exit 0
+	fi
+	backup="$dst.prev-$prior"
+	if [ ! -e "$backup" ]; then
+		cp "$dst" "$backup" || exit 1
+	fi
+	cmp -s "$backup" "$dst" || exit 1
+	tmp=$(mktemp "$dst.tmp.XXXXXX") || exit 1
+	trap 'rm -f "$tmp"' EXIT
+	cp "$src" "$tmp" && cmp -s "$src" "$tmp" || exit 1
+	sync
+	mv -f "$tmp" "$dst" || exit 1
+	sync
+	cmp -s "$src" "$dst" || exit 1
+	echo "===> Updated EFI loader $dst"
+)
+
 echo "===> Removing schg flag from base files"
 
 # Cleanup schg flags
@@ -24,9 +66,24 @@ chflags -R noschg \
 
 echo "===> Extracting new base tarball"
 
-# Install new base files
-tar -C ${PKG_ROOTDIR}/ --exclude ./var/empty -xJPUf \
-	${PKG_ROOTDIR}/usr/local/share/%%PRODUCT_NAME%%/base.txz
+# Preserve the mountpoint on an installed system and create it on fresh installs.
+if [ -n "$mounted_esp" ]; then
+	set -- --exclude ./boot/efi
+else
+	set --
+fi
+tar -C "${PKG_ROOTDIR}/" --exclude ./var/empty "$@" -xJPUf \
+	"${PKG_ROOTDIR}/usr/local/share/%%PRODUCT_NAME%%/base.txz" || exit 1
+
+if [ -n "$old_loader" ] && [ -f "$esp/EFI/freebsd/loader.efi" ]; then
+	test -s /boot/loader.efi && test ! -L /boot/loader.efi || exit 1
+	for path in EFI/freebsd/loader.efi EFI/boot/bootx64.efi; do
+		sync_efi_loader /boot/loader.efi "$esp/$path" "$old_loader" || {
+			echo "===> ERROR: Unable to update $esp/$path" >&2
+			exit 1
+		}
+	done
+fi
 
 echo "===> Removing static obsoleted files"
 
