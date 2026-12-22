@@ -5461,7 +5461,7 @@ function filter_rules_generate() {
 						continue;
 					}
 					if ($phase2_config['mode'] == 'vti') {
-						$ipsec_vti_list[] = ipsec_get_ifname($phase1_config, $phase1_config['ikeid']);
+						$ipsec_vti_list[] = ipsec_get_ifname($phase1_config, $phase2_config['reqid']);
 					}
 				}
 			}

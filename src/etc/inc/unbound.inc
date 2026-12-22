@@ -371,8 +371,12 @@ EOF;
 		// Write CA and Server Cert
 		file_put_contents($tlscert_path, $cert_chain);
 		chmod($tlscert_path, 0644);
+		chown($tlscert_path, 'unbound');
+		chgrp($tlscert_path, 'unbound');
 		file_put_contents($tlskey_path, base64_decode($cert['prv']));
 		chmod($tlskey_path, 0600);
+		chown($tlskey_path, 'unbound');
+		chgrp($tlskey_path, 'unbound');
 
 		// Add config for CA and Server Cert
 		$tlsconfig .= "tls-service-pem: \"{$tlscert_path}\"\n";
