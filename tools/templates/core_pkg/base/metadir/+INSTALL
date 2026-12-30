@@ -87,7 +87,9 @@ if [ -n "$mounted_esp" ]; then
 else
 	set --
 fi
-tar -C "${PKG_ROOTDIR}/" --exclude ./var/empty "$@" -xJPUf \
+# Do not unlink active executables or expose partially written shared libraries.
+# FreeBSD bsdtar writes a sibling and renames it over the existing regular file.
+tar -C "${PKG_ROOTDIR}/" --safe-writes --exclude ./var/empty "$@" -xJPf \
 	"${PKG_ROOTDIR}/usr/local/share/%%PRODUCT_NAME%%/base.txz" || exit 1
 
 if [ -n "$old_loader" ] && [ -f "$esp/EFI/freebsd/loader.efi" ]; then
