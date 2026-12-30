@@ -32,19 +32,34 @@ sync_efi_loader() (
 	[ -f "$dst" ] && [ ! -L "$dst" ] || exit 0
 	cmp -s "$src" "$dst" && exit 0
 	test -n "$prior" || exit 1
-	if [ "$(sha256 -q "$dst")" != "$prior" ]; then
-		echo "===> Preserving different EFI loader $dst"
+	actual=$(sha256 -q "$dst") || exit 1
+	# Earlier upgrades could leave an older stock loader on the ESP.
+	# Known amd64 ISO versions in order: 2.7.2, 2.8.1, 2.9.0.
+	case "$actual" in
+	"$prior"|\
+	110e058af3363e5e1986cc1f468f7c8b75de2fd599a8df3aefc49cee32883804|\
+	81a268eea40ae2ba76f52fd79c67b339c1889fe2714be6501d54f4f8c90ca73a|\
+	6ec85f23bda0bcbca9692a7ff3abff9d7ceaed50b1f9db22bca86fb3c4f70f9f)
+		;;
+	*)
+		echo "===> Preserving unrecognized EFI loader $dst ($actual)"
 		exit 0
-	fi
-	backup="$dst.prev-$prior"
-	if [ ! -e "$backup" ]; then
+		;;
+	esac
+	backup="$dst.prev-$actual"
+	[ ! -L "$backup" ] || exit 1
+	if [ -e "$backup" ]; then
+		[ -f "$backup" ] || exit 1
+	else
 		cp "$dst" "$backup" || exit 1
 	fi
 	cmp -s "$backup" "$dst" || exit 1
+	[ "$(sha256 -q "$backup")" = "$actual" ] || exit 1
 	tmp=$(mktemp "$dst.tmp.XXXXXX") || exit 1
 	trap 'rm -f "$tmp"' EXIT
 	cp "$src" "$tmp" && cmp -s "$src" "$tmp" || exit 1
 	sync
+	cmp -s "$backup" "$dst" || exit 1
 	mv -f "$tmp" "$dst" || exit 1
 	sync
 	cmp -s "$src" "$dst" || exit 1
